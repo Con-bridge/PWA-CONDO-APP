@@ -11389,6 +11389,7 @@ ${renderBottomNavigation()}
                     </p>
                     <div id="backup-progress" class="message-box" style="margin-top: 1rem;"></div>
                 </div>
+                ${isAdm ? '<div id="backup-news"></div>' : ''}
 
                 <div class="card" style="margin-bottom: 1.25rem;">
                     <h3 class="card-title" style="display:flex; align-items:center; gap:0.5rem;">${THEME_ICONS.download(18, 2.2)} Esegui backup</h3>
@@ -11509,6 +11510,39 @@ ${renderBottomNavigation()}
 
         const setupBackupDatabaseHandlers = () => {
             loadBackupList();
+            showBackupNews();
+        };
+
+        // Segna come lette (per chi è collegato) le operazioni indicate; il contatore si aggiorna da solo.
+        const markBackupEventsRead = async (docs) => {
+            const unread = docs.filter(d => !(d.data().readBy || []).includes(currentUser.uid));
+            for (let i = 0; i < unread.length; i += 400) {
+                const batch = writeBatch(db);
+                unread.slice(i, i + 400).forEach(d => batch.update(d.ref, { readBy: arrayUnion(currentUser.uid) }));
+                await batch.commit();
+            }
+        };
+
+        // Solo adm: le operazioni sui backup non ancora viste, in cima a "Backup database".
+        const showBackupNews = async () => {
+            const box = document.getElementById('backup-news');
+            if (!box || !isBackupAdm()) return;
+            try {
+                const snap = await getDocs(query(cCol('backupEvents'), orderBy('createdAt', 'desc'), limit(300)));
+                const unread = snap.docs.filter(d => !(d.data().readBy || []).includes(currentUser.uid));
+                if (!unread.length) { box.innerHTML = ''; return; }
+                const shown = unread.slice(0, 5);
+                box.innerHTML = `
+                <div class="card" style="margin-bottom: 1.25rem; border-left: 3px solid var(--warning);">
+                    <h3 class="card-title" style="margin-bottom: 0.6rem;">Nuove operazioni sui backup (${unread.length})</h3>
+                    ${shown.map(d => { const e = d.data(); return `<p style="font-size: 0.85rem; margin: 0 0 0.45rem;"><span style="color: var(--secondary-text);">${escapeHtml(formatBackupDate(e.createdAt))}</span> · ${escapeHtml(describeBackupEvent(e))}</p>`; }).join('')}
+                    ${unread.length > shown.length ? `<p style="color: var(--secondary-text); font-size: 0.8rem; margin: 0 0 0.45rem;">e altre ${unread.length - shown.length}.</p>` : ''}
+                    <button type="button" class="btn btn-secondary" onclick="navigateTo('registroBackup')" style="width: 100%; margin-top: 0.3rem;">Vedi il registro completo</button>
+                </div>`;
+                await markBackupEventsRead(unread);
+            } catch (error) {
+                console.warn('Novità sui backup non disponibili:', error?.code || error);
+            }
         };
 
         window.backupCreate = () => runBackupOperation(async () => {
@@ -11798,12 +11832,7 @@ ${renderBottomNavigation()}
                 }).join('') : `<div class="card" style="text-align:center; padding:1.5rem 1rem;"><p style="color:var(--secondary-text); margin:0;">Nessuna operazione registrata.</p></div>`;
 
                 // Apertura del registro = notifiche lette.
-                const unreadDocs = snap.docs.filter(d => !(d.data().readBy || []).includes(currentUser.uid));
-                for (let i = 0; i < unreadDocs.length; i += 400) {
-                    const batch = writeBatch(db);
-                    unreadDocs.slice(i, i + 400).forEach(d => batch.update(d.ref, { readBy: arrayUnion(currentUser.uid) }));
-                    await batch.commit();
-                }
+                await markBackupEventsRead(snap.docs);
             } catch (error) {
                 console.error("Errore caricamento registro backup:", error);
                 listEl.innerHTML = `<div class="message-box error" style="display:block;">Errore nel caricamento: ${escapeHtml(friendlyError(error))}</div>`;
