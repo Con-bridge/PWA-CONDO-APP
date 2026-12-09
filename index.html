@@ -17,7 +17,7 @@
          'unsafe-inline' è necessario per gli stili inline e gli handler onclick usati dall'app;
          la protezione principale contro l'XSS è comunque l'escaping dell'output lato JS. -->
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://cdnjs.cloudflare.com https://*.googleapis.com wss://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasestorage.app https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://us-central1-condo-app-49255.cloudfunctions.net; frame-src 'self' https://*.firebaseapp.com https://apis.google.com https://*.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+        content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com https://*.googleapis.com wss://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasestorage.app https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://us-central1-condo-app-49255.cloudfunctions.net; frame-src 'self' https://*.firebaseapp.com https://apis.google.com https://*.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>Con-bridge</title>
     <link rel="stylesheet" href="fonts/poppins.css">
 
@@ -12445,50 +12445,34 @@ ${renderBottomNavigation()}
                 }
             };
 
-            const loadPropertyDataForRegistration = async () => {
-                if (Object.keys(localGroupedProperties).length > 0) return;
-                try {
-                    const q = query(cCol('importedData'), orderBy("uploadedAt", "desc"), limit(1));
-                    const querySnapshot = await getDocs(q);
-                    if (querySnapshot.empty) return;
+            // La tabella dei proprietari non si scarica più: la ricerca la fa il server
+            // (cercaNominativi), che restituisce pochi nominativi e "Forse cercavi" per gli errori.
+            const loadPropertyDataForRegistration = async () => { localGroupedProperties = {}; };
 
-                    const tableData = querySnapshot.docs[0].data().tableData || [];
-                    if (tableData.length === 0) return;
-
-                    const headers = Object.keys(tableData[0]);
-                    const nominativoHeader = findHeader(headers, ['nominativo']);
-                    const apartmentHeader = findHeader(headers, ['interno', 'appartamento', 'unita']);
-                    const millesimiHeader = findHeader(headers, ['millesimi', 'quota']);
-
-                    if (!nominativoHeader || !apartmentHeader || !millesimiHeader) {
-                        console.error("Intestazioni non trovate!"); return;
-                    }
-
-                    localGroupedProperties = {}; // Assicura che lo stato sia pulito
-                    tableData.forEach(item => {
-                        const nominativo = item[nominativoHeader];
-                        if (!nominativo) return;
-                        if (!localGroupedProperties[nominativo]) localGroupedProperties[nominativo] = [];
-                        localGroupedProperties[nominativo].push(item);
-                    });
-                } catch (error) { console.error("Errore nel caricamento dati per la registrazione:", error); }
-            };
-
+            let searchTimer = null;
+            let searchSeq = 0;
+            const showDropdown = (html) => { if (!optionsContainer) return; optionsContainer.innerHTML = html; optionsContainer.classList.remove('hidden'); };
+            const itemsHtml = (names) => names.map(name => `<div class="custom-dropdown-item" data-value="${escapeHtml(name)}">${escapeHtml(name)}</div>`).join('');
             const renderDropdownOptions = (filter = '') => {
                 if (!optionsContainer) return;
-                const lowerFilter = filter.toLowerCase();
-                const filteredNames = Object.keys(localGroupedProperties)
-                    .filter(name => name.toLowerCase().includes(lowerFilter))
-                    .sort();
-
-                if (filteredNames.length === 0) {
-                    optionsContainer.innerHTML = `<div class="custom-dropdown-item" style="cursor:default;">Nessun risultato trovato.</div>`;
-                } else {
-                    optionsContainer.innerHTML = filteredNames.map(name =>
-                        `<div class="custom-dropdown-item" data-value="${escapeHtml(name)}">${escapeHtml(name)}</div>`
-                    ).join('');
-                }
-                optionsContainer.classList.remove('hidden');
+                clearTimeout(searchTimer);
+                const text = String(filter || '').trim();
+                if (text.replace(/[^\p{L}\p{N}]/gu, '').length < 3) { showDropdown('<div class="custom-dropdown-item" style="cursor:default;">Scrivi almeno 3 lettere del cognome.</div>'); return; }
+                if (!verifiedInvite) { showDropdown('<div class="custom-dropdown-item" style="cursor:default;">Inserisci prima il codice del condominio.</div>'); return; }
+                showDropdown('<div class="custom-dropdown-item" style="cursor:default;">Ricerca in corso...</div>');
+                const seq = ++searchSeq;
+                searchTimer = setTimeout(async () => {
+                    try {
+                        const res = await callFunction('cercaNominativi', { codiceInvito: verifiedInvite.code, testo: text });
+                        if (seq !== searchSeq) return; // nel frattempo si è scritto altro
+                        if (res.risultati?.length) showDropdown(itemsHtml(res.risultati));
+                        else if (res.suggerimenti?.length) showDropdown('<div class="custom-dropdown-item" style="cursor:default; color: var(--secondary-text); font-size: 0.85rem;">Nessun risultato. Forse cercavi:</div>' + itemsHtml(res.suggerimenti));
+                        else showDropdown('<div class="custom-dropdown-item" style="cursor:default;">Nessun risultato: controlla di aver scritto il cognome come nei documenti del condominio.</div>');
+                    } catch (err) {
+                        if (seq !== searchSeq) return;
+                        showDropdown(`<div class="custom-dropdown-item" style="cursor:default;">${escapeHtml(functionErrorMessage(err))}</div>`);
+                    }
+                }, 350);
             };
 
             const selectNominativo = async (name) => {
@@ -12496,7 +12480,16 @@ ${renderBottomNavigation()}
                 searchInput.value = name;
                 optionsContainer.classList.add('hidden');
 
-                const properties = localGroupedProperties[name];
+                if (!localGroupedProperties[name] && verifiedInvite) {
+                    try {
+                        const res = await callFunction('cercaNominativi', { codiceInvito: verifiedInvite.code, nominativo: name });
+                        localGroupedProperties[name] = res.unita || [];
+                    } catch (err) {
+                        summaryEl.innerHTML = `<span style="color:var(--warning);">${escapeHtml(functionErrorMessage(err))}</span>`;
+                        return;
+                    }
+                }
+                const properties = localGroupedProperties[name]?.length ? localGroupedProperties[name] : null;
                 propertyItemsContainer.innerHTML = '';
                 propertySelectionWrapper.classList.add('hidden');
                 summaryEl.innerHTML = 'Seleziona un nominativo...';
@@ -12620,8 +12613,21 @@ ${renderBottomNavigation()}
             const inviteInput = document.getElementById('invite-code');
             const inviteInfo = document.getElementById('invite-code-info');
             let verifiedInvite = null;
+            // Ripulisce ciò che si incolla: caratteri invisibili, trattini tipografici, il link
+            // intero (…?codice=XXXX) o la frase del messaggio "Condividi invito".
+            const cleanInviteInput = (raw) => {
+                let t = String(raw || '').normalize('NFKC')
+                    .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '')
+                    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+                const fromLink = t.match(/[?&]codice=([^&#\s]+)/i);
+                if (fromLink) t = decodeURIComponent(fromLink[1]);
+                const inSentence = t.match(/\bCB-[A-Z0-9]{4}-[A-Z0-9]{4}\b/i);
+                if (inSentence) t = inSentence[0];
+                return t.trim().toUpperCase().replace(/\s+/g, '-');
+            };
             const verifyInvite = async () => {
-                const code = (inviteInput?.value || '').trim().toUpperCase().replace(/\s+/g, '-');
+                const code = cleanInviteInput(inviteInput?.value);
+                if (inviteInput && code && inviteInput.value !== code) inviteInput.value = code;
                 verifiedInvite = null;
                 if (!code) return false;
                 try {
@@ -12656,7 +12662,7 @@ ${renderBottomNavigation()}
             });
             // Link di invito (…?codice=XXXX): si apre direttamente la registrazione con il codice
             if (presetInvite && inviteInput && toggleAuthBtn) {
-                inviteInput.value = presetInvite.toUpperCase();
+                inviteInput.value = cleanInviteInput(presetInvite);
                 toggleAuthBtn.click();
             }
 
