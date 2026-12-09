@@ -4558,8 +4558,8 @@
             const s = Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
             return `CB-${s.slice(0, 4)}-${s.slice(4)}`;
         };
-        // Il link punta sempre all'app pubblicata (anche se la pagina è aperta da una copia locale).
-        const APP_PUBLIC_URL = 'https://con-bridge.github.io/PWA-CONDO-APP/';
+        // Il link punta sempre all'app pubblicata su Firebase Hosting (anche da GitHub Pages o da una copia locale).
+        const APP_PUBLIC_URL = 'https://conbridge-app.web.app/';
         const inviteLinkFor = (code) => `${APP_PUBLIC_URL}?codice=${encodeURIComponent(code)}`;
         // Codice scelto a mano (es. "VERDI2026"): maiuscolo, spazi -> trattini; null se non valido.
         const normalizeInviteCode = (raw) => {
