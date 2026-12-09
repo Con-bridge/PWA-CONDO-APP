@@ -13143,8 +13143,9 @@ ${renderBottomNavigation()}
             const uploadPromises = files.map(file => {
                 const filePath = `reports/${reportId}/${Date.now()}_${file.name}`;
                 const fileRef = sRef(filePath);
-                // Usiamo uploadBytes perché è più semplice per questo caso d'uso
-                return uploadBytes(fileRef, file).then(() => getDownloadURL(fileRef));
+                // Chi carica è scritto nei metadati: le regole gli permettono di leggere il file
+                // anche prima che la segnalazione sia salvata.
+                return uploadBytes(fileRef, file, { customMetadata: { caricatoDa: currentUser.uid } }).then(() => getDownloadURL(fileRef));
             });
             return Promise.all(uploadPromises);
         };
@@ -20669,7 +20670,7 @@ ${renderBottomNavigation()}
                         for (const file of selectedUpdateFiles) {
                             const fileName = `${Date.now()}_${file.name}`;
                             const fileRef = sRef(`reports/${reportId}/updates/${fileName}`);
-                            await uploadBytes(fileRef, file);
+                            await uploadBytes(fileRef, file, { customMetadata: { caricatoDa: currentUser.uid } });
                             const downloadURL = await getDownloadURL(fileRef);
                             fileUrls.push(downloadURL);
                         }
