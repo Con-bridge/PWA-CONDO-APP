@@ -1,5 +1,5 @@
 // Definiamo nuovo nome per la cache
-const CACHE_NAME = 'condo-hub-v1.32';
+const CACHE_NAME = 'condo-hub-v1.33';
 
 // Elenco dei file fondamentali da salvare per il funzionamento offline
 const URLS_TO_CACHE = [
@@ -68,11 +68,14 @@ self.addEventListener('fetch', event => {
 // ============================================================================
 // GESTIONE NOTIFICHE PUSH WEB (FUNZIONA ANCHE A BROWSER / PWA CHIUSA)
 // ============================================================================
+// Cartella in cui è pubblicata l'app (es. /PWA-CONDO-APP/ su GitHub Pages, / su Firebase Hosting)
+const APP_BASE = self.registration.scope;
+
 self.addEventListener('push', event => {
   let title = "Con-bridge Notifica";
   let body = "Hai una nuova notifica condominiale.";
-  let icon = "/PWA-CONDO-APP/icons/icon-192x192.png";
-  let badge = "/PWA-CONDO-APP/icons/icon-192x192.png";
+  let icon = new URL('icons/icon-192x192.png', APP_BASE).href;
+  let badge = icon;
   let targetPage = "dashboard";
   let condominio = ""; // condominio della notifica: l'app lo apre al clic
 
@@ -102,7 +105,7 @@ self.addEventListener('push', event => {
     badge: badge,
     vibrate: [100, 50, 100],
     data: {
-      url: `/PWA-CONDO-APP/${condominio ? `?condominio=${encodeURIComponent(condominio)}` : ""}#${targetPage}`
+      url: `${APP_BASE}${condominio ? `?condominio=${encodeURIComponent(condominio)}` : ""}#${targetPage}`
     }
   };
 
@@ -119,7 +122,7 @@ self.addEventListener('notificationclick', event => {
 
   const targetUrl = event.notification.data && event.notification.data.url 
     ? event.notification.data.url 
-    : '/PWA-CONDO-APP/#dashboard';
+    : `${APP_BASE}#dashboard`;
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {

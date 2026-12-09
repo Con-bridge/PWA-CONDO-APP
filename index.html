@@ -44898,7 +44898,7 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
             // Aspettiamo che la pagina sia completamente caricata per non rallentare l'avvio
             window.addEventListener('load', () => {
                 // Registriamo il nostro file sw.js
-                // Il percorso deve combaciare con il base path di GitHub Pages (nome repo: PWA-CONDO-APP)
+                // Percorso relativo: vale su GitHub Pages (/PWA-CONDO-APP/) e su Firebase Hosting (/)
                 navigator.serviceWorker.register('./sw.js')
                     .then(registration => {
                         registration.update();
