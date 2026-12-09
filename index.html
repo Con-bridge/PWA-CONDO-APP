@@ -5432,7 +5432,7 @@
                 return `
                 <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid var(--accent-color);">
                     <p style="font-weight: 500; color: var(--secondary-text);">
-                        Periodo Amministrativo Corrente: <strong style="color: var(--primary-text);">${currentAdministrativePeriod.year}</strong> (dal ${startDate} al ${endDate})
+                        Periodo Amministrativo Corrente: <strong style="color: var(--primary-text);">${escapeHtml(currentAdministrativePeriod.year)}</strong> (dal ${startDate} al ${endDate})
                     </p>
                 </div>`;
             }
@@ -5582,7 +5582,7 @@
                     return `
                 <div class="list-item" style="background: var(--surface-color-light);">
                     <div class="list-item-content" style="flex-grow: 1;">
-                        <div class="title">${period.year} ${isCurrent ? '<span class="badge status-chiusa" style="margin-left:8px;">In corso</span>' : ''}</div>
+                        <div class="title">${escapeHtml(period.year)} ${isCurrent ? '<span class="badge status-chiusa" style="margin-left:8px;">In corso</span>' : ''}</div>
                         <div class="subtitle">Dal ${startDate} al ${endDate}</div>
                     </div>
                     <div class="list-item-action flex gap-2">
@@ -6619,7 +6619,7 @@
                 tableHtml += `</tr></thead><tbody>`;
 
                 const buildRow = (label, data) => {
-                    let rowHtml = `<tr><td data-label="Gruppo">${label}</td>`;
+                    let rowHtml = `<tr><td data-label="Gruppo">${escapeHtml(label)}</td>`;
                     if (selectedActivity === 'all' || selectedActivity === 'communications') rowHtml += `<td data-label="Comunicazioni" style="text-align:center;">${data.communications}</td>`;
                     if (selectedActivity === 'all' || selectedActivity === 'reports') rowHtml += `<td data-label="Segnalazioni" style="text-align:center;">${data.reports}</td>`;
                     if (selectedActivity === 'all' || selectedActivity === 'polls') rowHtml += `<td data-label="Sondaggi" style="text-align:center;">${data.polls}</td>`;
@@ -16443,10 +16443,10 @@ ${renderBottomNavigation()}
             const classificationSelect = document.getElementById('rule-classification');
             const columnSelect = document.getElementById('rule-target-column');
             classificationSelect.innerHTML = '<option value="">Seleziona un gruppo...</option>' +
-                partialCondosForRules.map(condo => `<option value="${condo.name}">${condo.name}</option>`).join('') +
+                partialCondosForRules.map(condo => `<option value="${escapeHtml(condo.name)}">${escapeHtml(condo.name)}</option>`).join('') +
                 '<option value="__CREATE_NEW__" style="font-weight:bold; color:var(--accent-color);">++ Crea nuovo gruppo... ++</option>';
             columnSelect.innerHTML = '<option value="">Seleziona colonna...</option>' +
-                excelHeadersForRules.map(header => `<option value="${header}">${header}</option>`).join('');
+                excelHeadersForRules.map(header => `<option value="${escapeHtml(header)}">${escapeHtml(header)}</option>`).join('');
             if (rule) {
                 title.textContent = 'Modifica Regola';
                 form.querySelector('#rule-id').value = rule.id;
@@ -17495,7 +17495,7 @@ ${renderBottomNavigation()}
 
                     let tableHTML = `<table class="data-table"><thead><tr>`;
                     headers.forEach(header => {
-                        tableHTML += `<th>${header.toUpperCase()}</th>`;
+                        tableHTML += `<th>${escapeHtml(String(header).toUpperCase())}</th>`;
                     });
                     if (canManage) { // La colonna Azioni appare solo per il supervisore
                         tableHTML += `<th style="text-align:right;">AZIONI</th>`;
@@ -17505,7 +17505,7 @@ ${renderBottomNavigation()}
                     scheduleData.tableData.forEach((row, index) => {
                         tableHTML += `<tr>`;
                         headers.forEach(header => {
-                            tableHTML += `<td>${row[header] || '–'}</td>`;
+                            tableHTML += `<td>${escapeHtml(row[header]) || '–'}</td>`;
                         });
 
                         if (canManage) {
@@ -17541,7 +17541,7 @@ ${renderBottomNavigation()}
             const formFields = Object.keys(currentData).map(key => {
                 const value = currentData[key] || '';
                 const sanitizedKey = key.replace(/[^a-zA-Z0-9]/g, '');
-                return `<div><label class="form-label">${key}</label><input type="text" id="edit-schedule-${sanitizedKey}" value="${value}" class="form-input"></div>`;
+                return `<div><label class="form-label">${escapeHtml(key)}</label><input type="text" id="edit-schedule-${sanitizedKey}" value="${escapeHtml(value)}" class="form-input"></div>`;
             }).join('');
 
             const modalContent = `
@@ -19933,7 +19933,7 @@ ${renderBottomNavigation()}
             const isSupervisor = ['supervisore', 'adm'].includes(userProfile?.tipoUtente);
             const propertiesHtml = (user.proprieta || []).map((prop, index) => {
                 const groupOptionsHtml = availableGroups.map(group =>
-                    `<option value="${group.name}" data-start="${group.startPlan}" data-end="${group.endPlan}" ${prop.gruppo === group.name ? 'selected' : ''}>${group.name}</option>`
+                    `<option value="${escapeHtml(group.name)}" data-start="${escapeHtml(group.startPlan)}" data-end="${escapeHtml(group.endPlan)}" ${prop.gruppo === group.name ? 'selected' : ''}>${escapeHtml(group.name)}</option>`
                 ).join('');
 
                 let planOptionsHtml = '<option value="">Seleziona gruppo</option>';
@@ -44200,7 +44200,7 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
             if (!container) return;
 
             const groupOptionsHtml = availableGroups.map(group =>
-                `<option value="${group.name}">${group.name}</option>`
+                `<option value="${escapeHtml(group.name)}">${escapeHtml(group.name)}</option>`
             ).join('');
 
             const newRow = document.createElement('div');
