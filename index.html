@@ -3150,6 +3150,63 @@
             });
         };
 
+        // Finestra con tre scelte: resolve('accetta' | 'rifiuta' | null = più tardi). Solo testo.
+        const askInvitation = (message) => new Promise((resolve) => {
+            const overlay = document.createElement('div');
+            overlay.className = 'custom-dialog-overlay';
+            overlay.setAttribute('role', 'alertdialog');
+            overlay.setAttribute('aria-modal', 'true');
+            const content = document.createElement('div');
+            content.className = 'custom-dialog-content';
+            const messageEl = document.createElement('div');
+            messageEl.className = 'custom-dialog-message';
+            messageEl.textContent = message;
+            const buttonsEl = document.createElement('div');
+            buttonsEl.className = 'custom-dialog-buttons';
+            buttonsEl.style.flexWrap = 'wrap';
+            const close = (v) => { document.body.removeChild(overlay); resolve(v); };
+            const btn = (text, cls, v) => { const b = document.createElement('button'); b.className = `custom-dialog-btn ${cls}`; b.textContent = text; b.onclick = () => close(v); buttonsEl.appendChild(b); return b; };
+            btn('Più tardi', 'custom-dialog-btn-secondary', null);
+            btn('Rifiuta', 'custom-dialog-btn-secondary', 'rifiuta');
+            const ok = btn('Accetta', 'custom-dialog-btn-primary', 'accetta');
+            content.appendChild(messageEl);
+            content.appendChild(buttonsEl);
+            overlay.appendChild(content);
+            document.body.appendChild(overlay);
+            ok.focus();
+        });
+
+        // Inviti ricevuti: lo staff di un condominio invita la persona (per email); l'iscrizione
+        // nasce solo se la persona accetta.
+        let invitationsChecked = false;
+        const checkPendingInvitations = async () => {
+            if (invitationsChecked || !currentUser?.email || isAdmProfile(personalProfile)) return;
+            invitationsChecked = true;
+            let snap;
+            try {
+                snap = await getDocs(query(collectionGroup(db, 'invitiPersone'), where('email', '==', currentUser.email.toLowerCase())));
+            } catch (err) { console.warn('Inviti non disponibili:', err?.code || err); return; }
+            for (const d of snap.docs) {
+                const inv = d.data();
+                const cid = d.ref.parent.parent.id;
+                const nome = inv.nomeCondominio || 'un condominio';
+                const ruolo = (ROLE_LABELS[inv.ruolo] || inv.ruolo || '').toLowerCase();
+                const scelta = await askInvitation(`${inv.invitatoDaNome || 'Lo staff'} ti invita nel condominio "${nome}" come ${ruolo}.\n\nSe accetti, chi gestisce quel condominio vedrà il tuo nome, la tua email e il tuo telefono.`);
+                if (!scelta) continue;
+                try {
+                    await callFunction('rispondiInvitoCondominio', { condominioId: cid, accetta: scelta === 'accetta' });
+                    if (scelta === 'accetta') {
+                        if (!activeCondoId) { window.location.reload(); return; } // primo condominio: si apre da solo
+                        if (await customConfirm(`Ora fai parte di "${nome}": lo trovi nel selettore dei condomini. Aprirlo adesso?`, 'Apri', 'Più tardi')) { switchCondo(cid); return; }
+                    } else {
+                        await customAlert(`Invito di "${nome}" rifiutato.`);
+                    }
+                } catch (err) {
+                    await customAlert(`Risposta non registrata: ${functionErrorMessage(err)}`);
+                }
+            }
+        };
+
         // Funzione per mostrare un prompt personalizzato
         window.customPrompt = function (message, defaultValue = '', inputType = 'text') {
             return new Promise((resolve) => {
@@ -4618,7 +4675,7 @@
                     <p style="color: var(--secondary-text); font-size: 0.8rem; margin: 0.6rem 0 0;">Una nuova password disattiva quella precedente: utile se è finita a persone estranee. Chi è già iscritto non perde l'accesso.</p>`, true)}
 
                 ${condoSection('condo-aggiungi', 'Nuovo utente', 'M15,14C12.33,14 7,15.33 7,18V20H23V18C23,15.33 17.67,14 15,14M6,10V7H4V10H1V12H4V15H6V12H9V10M15,12A4,4 0 0,0 19,8A4,4 0 0,0 15,4A4,4 0 0,0 11,8A4,4 0 0,0 15,12Z', `
-                    <p style="color: var(--secondary-text); font-size: 0.88rem; margin: 0 0 0.9rem;">Per chi ha già un account Con-bridge in un altro condominio (es. proprietari di più unità, custodi o fornitori che lavorano per più stabili): usa la stessa email, senza nuova registrazione.</p>
+                    <p style="color: var(--secondary-text); font-size: 0.88rem; margin: 0 0 0.9rem;">Per chi ha già un account Con-bridge in un altro condominio (es. proprietari di più unità, custodi o fornitori che lavorano per più stabili): usa la stessa email, senza nuova registrazione. La persona riceve un invito e entra nel condominio solo se lo accetta.</p>
                     <div id="add-member-message" class="message-box"></div>
                     <form id="add-member-form" class="space-y-4">
                         <div class="form-group"><label for="add-member-email" class="form-label">Email dell'account</label><input id="add-member-email" type="email" required class="form-input" placeholder="nome@esempio.it"></div>
@@ -4632,8 +4689,9 @@
                             </select>
                         </div>
                         <p style="color: var(--secondary-text); font-size: 0.8rem; margin: -0.4rem 0 0;">Unità immobiliari e millesimi si assegnano poi da Gestione utenti.</p>
-                        <button type="submit" class="btn btn-primary w-full">Aggiungi al condominio</button>
-                    </form>`)}
+                        <button type="submit" class="btn btn-primary w-full">Invia invito</button>
+                    </form>
+                    <div id="pending-invites" style="margin-top: 1rem;"></div>`)}
 
                 ${condoSection('condo-dati', 'Dati del condominio', 'M12,3L2,12H5V20H10V14H14V20H19V12H22L12,3Z', `
                     <div id="condo-data-message" class="message-box"></div>
@@ -4826,6 +4884,33 @@
                 }
             });
 
+            // Inviti in attesa di risposta
+            const loadPendingInvites = async () => {
+                const box = document.getElementById('pending-invites');
+                if (!box) return;
+                let docs = [];
+                try { docs = (await getDocs(collection(db, 'condomini', cid, 'invitiPersone'))).docs; } catch (err) { console.warn('Inviti in attesa non disponibili:', err?.code || err); }
+                if (!docs.length) { box.innerHTML = ''; return; }
+                box.innerHTML = `<p class="form-label" style="margin: 0 0 0.5rem;">Inviti in attesa di risposta</p>` + docs.map(d => {
+                    const inv = d.data();
+                    const when = inv.createdAt?.toDate ? inv.createdAt.toDate().toLocaleDateString('it-IT') : '';
+                    return `<div class="list-item" style="background: var(--surface-color-light); align-items: center;">
+                        <div class="list-item-content" style="min-width: 0;">
+                            <div class="title" style="word-break: break-all;">${escapeHtml(inv.email)}</div>
+                            <div class="subtitle">${escapeHtml((ROLE_LABELS[inv.ruolo] || inv.ruolo || '').toLowerCase())}${when ? ` · invitato il ${escapeHtml(when)}` : ''}</div>
+                        </div>
+                        <button type="button" class="btn btn-secondary" data-cancel-invite="${escapeHtml(d.id)}" style="flex-shrink: 0;">Annulla</button>
+                    </div>`;
+                }).join('');
+                box.querySelectorAll('[data-cancel-invite]').forEach(b => b.addEventListener('click', async () => {
+                    if (!await customConfirm("Annullare l'invito? La persona non potrà più accettarlo.", 'Annulla invito', 'Indietro', true)) return;
+                    try { await deleteDoc(doc(db, 'condomini', cid, 'invitiPersone', b.dataset.cancelInvite)); }
+                    catch (err) { show('add-member-message', 'Annullamento non riuscito: ' + friendlyError(err), 'error'); }
+                    loadPendingInvites();
+                }));
+            };
+            loadPendingInvites();
+
             document.getElementById('add-member-form')?.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const btn = e.target.querySelector('button[type=submit]');
@@ -4833,9 +4918,10 @@
                 const ruolo = document.getElementById('add-member-role').value;
                 btn.disabled = true;
                 try {
-                    const res = await callFunction('addMemberByEmail', { condominioId: cid, email, ruolo });
-                    show('add-member-message', `${res.nome} ora fa parte del condominio come ${(ROLE_LABELS[ruolo] || ruolo).toLowerCase()}.`);
+                    await callFunction('addMemberByEmail', { condominioId: cid, email, ruolo });
+                    show('add-member-message', `Invito inviato a ${email.toLowerCase()} come ${(ROLE_LABELS[ruolo] || ruolo).toLowerCase()}. Se ha già un account, lo troverà all'apertura dell'app; entrerà nel condominio solo se accetta.`);
                     e.target.reset();
+                    loadPendingInvites();
                 } catch (err) {
                     show('add-member-message', functionErrorMessage(err), 'error');
                 } finally { btn.disabled = false; }
@@ -19881,12 +19967,31 @@ ${renderBottomNavigation()}
                 };
 
                 // Ruolo e unità nell'iscrizione al condominio; nome e telefono nel profilo personale
-                // (le regole verificano che chi modifica sia staff del condominio indicato).
+                // (le regole verificano che chi modifica sia staff del condominio indicato, e che
+                // la persona non sia iscritta anche ad altri condomini).
+                const before = (await getDoc(cDoc('membri', userId))).data() || {};
+                const personalChanged = ['nome', 'cognome', 'telefono'].some(k => (before[k] || '') !== (updatedData[k] || ''));
                 await updateDoc(cDoc('membri', userId), { tipoUtente: updatedData.tipoUtente, proprieta: updatedData.proprieta, millesimiTotali: updatedData.millesimiTotali });
-                await updateDoc(doc(db, "users", userId), { nome: updatedData.nome, cognome: updatedData.cognome, telefono: updatedData.telefono, modificatoNelCondominio: activeCondoId });
+                let personalBlocked = false;
+                if (personalChanged) {
+                    try {
+                        await updateDoc(doc(db, "users", userId), { nome: updatedData.nome, cognome: updatedData.cognome, telefono: updatedData.telefono, modificatoNelCondominio: activeCondoId });
+                    } catch (err) {
+                        if (err?.code !== 'permission-denied') throw err;
+                        personalBlocked = true;
+                    }
+                }
                 syncRegisteredUnitsIndex();
                 await logActivity("user_updated", currentUser.uid, `${userProfile.nome} ${userProfile.cognome}`, { updatedUserId: userId, changes: updatedData });
 
+                if (personalBlocked) {
+                    messageBox.className = 'message-box error';
+                    messageBox.textContent = 'Ruolo e unità salvati. Nome, cognome e telefono non sono stati modificati: questa persona è iscritta anche ad altri condomini, quindi può cambiarli solo lei dal proprio profilo.';
+                    messageBox.style.display = 'block';
+                    submitButton.disabled = false;
+                    if (currentPage === 'userManagement_edit') loadUsers();
+                    return;
+                }
                 hideModal();
                 if (currentPage === 'userManagement_edit') {
                     loadUsers();
@@ -44766,6 +44871,7 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                     currentPage = 'dashboard';
                     document.getElementById('app').classList.add('auth-page');
                     document.getElementById('app').innerHTML = renderNoCondoPage();
+                    checkPendingInvitations();
                     return;
                 }
                 await loadServicePermissions();
@@ -44791,6 +44897,8 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                 checkForNewAssemblies();
                 // Inizializza Notifiche Web Push PWA
                 initPushNotifications(user.uid);
+                // Inviti ricevuti da altri condomini
+                setTimeout(() => checkPendingInvitations(), 1500);
 
                 const hash = window.location.hash.substring(1);
 
