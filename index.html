@@ -18,6 +18,8 @@
          la protezione principale contro l'XSS è comunque l'escaping dell'output lato JS. -->
     <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://www.google.com/recaptcha/ https://cdnjs.cloudflare.com https://*.googleapis.com wss://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasestorage.app https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://us-central1-condo-app-49255.cloudfunctions.net; frame-src 'self' https://*.firebaseapp.com https://apis.google.com https://*.google.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <!-- Niente apertura dentro la pagina di un altro sito (clic ingannevoli) -->
+    <script>if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.self.location.href; } catch (e) { } }</script>
     <title>Con-bridge</title>
     <link rel="stylesheet" href="fonts/poppins.css">
 
@@ -3194,6 +3196,8 @@
                 const scelta = await askInvitation(`${inv.invitatoDaNome || 'Lo staff'} ti invita nel condominio "${nome}" come ${ruolo}.\n\nSe accetti, chi gestisce quel condominio vedrà il tuo nome, la tua email e il tuo telefono.`);
                 if (!scelta) continue;
                 try {
+                    // L'email può essere stata confermata da poco in un'altra finestra
+                    if (scelta === 'accetta' && !currentUser.emailVerified) { await currentUser.reload(); await currentUser.getIdToken(true); }
                     await callFunction('rispondiInvitoCondominio', { condominioId: cid, accetta: scelta === 'accetta' });
                     if (scelta === 'accetta') {
                         if (!activeCondoId) { window.location.reload(); return; } // primo condominio: si apre da solo
@@ -3202,6 +3206,16 @@
                         await customAlert(`Invito di "${nome}" rifiutato.`);
                     }
                 } catch (err) {
+                    if (err?.details?.motivo === 'email-non-confermata') {
+                        if (await customConfirm(`Per accettare l'invito devi prima confermare che ${currentUser.email} è il tuo indirizzo. Ti inviamo un'email con il link: aprilo e poi rientra nell'app, l'invito ti aspetta.`, 'Invia email', 'Più tardi')) {
+                            try {
+                                auth.languageCode = 'it';
+                                await sendEmailVerification(currentUser);
+                                await customAlert('Email inviata. Controlla anche la cartella spam.');
+                            } catch (e) { await customAlert(`Email non inviata: ${friendlyError(e)}`); }
+                        }
+                        continue;
+                    }
                     await customAlert(`Risposta non registrata: ${functionErrorMessage(err)}`);
                 }
             }
@@ -3404,7 +3418,7 @@
         // File: percorsi relativi nel codice, prefisso del condominio aggiunto qui
         const storageRoot = () => `condomini/${condoPath()[1]}/`;
         const relPath = (full) => { const root = activeCondoId ? `condomini/${activeCondoId}/` : ''; return root && String(full).startsWith(root) ? String(full).slice(root.length) : full; };
-        const sRef = (p) => (typeof p !== 'string' ? p : ref(storage, p.startsWith('condomini/') ? p : storageRoot() + p.replace(/^\/+/, '')));
+        const sRef = (p) => (typeof p !== 'string' ? p : ref(storage, p.startsWith(storageRoot()) ? p : storageRoot() + p.replace(/^\/+/, '')));
         window.cCol = cCol; window.cDoc = cDoc;
 
         const isAdmProfile = (p) => p?.tipoUtente === 'adm';
@@ -3416,6 +3430,9 @@
             return { ...personal, ...condoData };
         };
         // Condomini dell'utente: tutti per l'adm, altrimenti quelli in cui è iscritto.
+        // Copia locale "prima dell'unificazione": una per archivio, mai riusata altrove.
+        const preUnifyKey = (ref) => `vt_pre_unify_backup:${ref.path}`;
+        try { localStorage.removeItem('vt_pre_unify_backup'); } catch (e) { } // vecchia copia senza condominio
         const loadMyCondos = async (uid) => {
             if (isAdmProfile(personalProfile)) {
                 const snap = await getDocs(collection(db, 'condomini'));
@@ -3909,6 +3926,13 @@
             }
         });
 
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState !== 'visible' || !currentUser || !userProfile) return;
+            const uid = currentUser.uid;
+            const snap = await getDoc(doc(db, 'users', uid)).catch(() => null);
+            if (!snap?.exists() || currentUser?.uid !== uid || !userProfile) return;
+            for (const k of ['nome', 'cognome']) if (snap.data()[k]) userProfile[k] = snap.data()[k];
+        });
         const logActivity = async (type, userId, userName, details = {}) => {
             if (!userId || !userName) {
                 console.warn("Tentativo di logging senza userId o userName.", { type, details });
@@ -4536,7 +4560,7 @@
             if (!data.nome) return fail('Il nome è obbligatorio.');
             const wanted = document.getElementById('edit-condo-codice').value.trim();
             const newCode = wanted ? normalizeInviteCode(wanted) : null;
-            if (wanted && !newCode) return fail('Password non valida: da 4 a 30 caratteri, solo lettere, numeri e trattini.');
+            if (wanted && !newCode) return fail('Password non valida: da 8 a 30 caratteri, solo lettere, numeri e trattini.');
             if (studioPickPending('edit-condo')) return fail("Scegli l'amministratore dall'elenco oppure svuota il campo.");
             const picker = document.getElementById('edit-condo-studio');
             const currentAdmin = c.amministratori?.[0];
@@ -4627,7 +4651,7 @@
         // Codice scelto a mano (es. "VERDI2026"): maiuscolo, spazi -> trattini; null se non valido.
         const normalizeInviteCode = (raw) => {
             const code = String(raw || '').trim().toUpperCase().replace(/\s+/g, '-');
-            return /^[A-Z0-9][A-Z0-9-]{3,29}$/.test(code) ? code : null;
+            return /^[A-Z0-9][A-Z0-9-]{7,29}$/.test(code) ? code : null; // quelli più corti già in uso restano validi
         };
         // Un codice nuovo che non esiste già (la probabilità di collisione è minima, ma si controlla).
         const freshInviteCode = async () => {
@@ -4726,7 +4750,7 @@
                         <div class="form-group">
                             <label for="new-condo-codice" class="form-label">Password di accesso (codice di invito)</label>
                             <input id="new-condo-codice" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" class="form-input" placeholder="Vuoto: generata in automatico" style="text-transform: uppercase;">
-                            <p style="color: var(--secondary-text); font-size: 0.8rem; margin: 0.4rem 0 0;">I condòmini la scrivono in registrazione. Da 4 a 30 caratteri: lettere, numeri e trattini. Link e QR restano disponibili.</p>
+                            <p style="color: var(--secondary-text); font-size: 0.8rem; margin: 0.4rem 0 0;">I condòmini la scrivono in registrazione. Da 8 a 30 caratteri: lettere, numeri e trattini. Link e QR restano disponibili.</p>
                         </div>
                         ${studioPickerHtml('new-condo')}
                         <button type="submit" class="btn btn-primary w-full">Crea condominio</button>
@@ -4743,7 +4767,7 @@
             let next;
             if (wanted) {
                 next = normalizeInviteCode(wanted);
-                if (!next) throw new Error('Password non valida: da 4 a 30 caratteri, solo lettere, numeri e trattini.');
+                if (!next) throw new Error('Password non valida: da 8 a 30 caratteri, solo lettere, numeri e trattini.');
                 if ((await getDoc(doc(db, 'inviti', next))).exists()) throw new Error('Questa password è già usata da un altro condominio (o lo è stata): scegline un\'altra.');
             } else {
                 next = await freshInviteCode();
@@ -4859,7 +4883,7 @@
                 e.preventDefault();
                 const input = document.getElementById('invite-set-code');
                 const next = normalizeInviteCode(input.value);
-                if (!next) return show('invite-message', 'Password non valida: da 4 a 30 caratteri, solo lettere, numeri e trattini.', 'error');
+                if (!next) return show('invite-message', 'Password non valida: da 8 a 30 caratteri, solo lettere, numeri e trattini.', 'error');
                 if (next === code) return show('invite-message', 'È già la password attuale.', 'error');
                 if (await applyNewCode(next, e.target.querySelector('button[type=submit]'))) input.value = '';
             });
@@ -6639,7 +6663,7 @@
                 const [groupsSnapshot, usersSnapshot, commsSnapshot, reportsSnapshot, pollsSnapshot] = await Promise.all([
                     getDocs(query(cCol('partialCondos'), orderBy("name"))),
                     getDocs(usersReadCollection()),
-                    getDocs(buildQueryWithFilters("communications")),
+                    canReadAllCommunications() ? getDocs(buildQueryWithFilters("communications")) : Promise.resolve([]),
                     getDocs(buildQueryWithFilters("reports")),
                     getDocs(buildQueryWithFilters("polls"))
                 ]);
@@ -8049,7 +8073,7 @@ ${renderBottomNavigation()}
                             }
                             const finalOfficialNom = (officialNom && officialNom !== 'Condòmino') ? officialNom : `${user.cognome} ${user.nome}`;
                             const propertiesHtml = user.proprieta && user.proprieta.length > 0
-                                ? user.proprieta.map(p => `<div>${escapeHtml(p.interno)} (Piano: ${escapeHtml(p.piano ?? 'N/A')}, ${(p.millesimi || 0).toFixed(2)} ‰)</div>`).join('')
+                                ? user.proprieta.map(p => `<div>${escapeHtml(p.interno)} (Piano: ${escapeHtml(p.piano ?? 'N/A')}, ${(Number(p.millesimi) || 0).toFixed(2)} ‰)</div>`).join('')
                                 : 'N/D';
                             html += `
                                 <tr>
@@ -8057,14 +8081,14 @@ ${renderBottomNavigation()}
                                     <td data-label="Cognome e Nome">${escapeHtml(user.cognome)} ${escapeHtml(user.nome)}</td>
                                     <td data-label="Email">${escapeHtml(user.email)}</td>
                                     <td data-label="Proprietà">${propertiesHtml}</td>
-                                    <td data-label="Millesimi Tot." style="text-align:right; font-weight:600;">${(user.millesimiTotali || 0).toFixed(2).replace('.', ',')}</td>
+                                    <td data-label="Millesimi Tot." style="text-align:right; font-weight:600;">${(Number(user.millesimiTotali) || 0).toFixed(2).replace('.', ',')}</td>
                                 </tr>
                             `;
                         });
                         html += `</tbody></table></div></div>`;
                     }
                 } else {
-                    const groupedData = {};
+                    const groupedData = Object.create(null);
                     partialCondosList.forEach(condo => {
                         groupedData[condo.name] = { users: [], totalMillesimiImport: 0, totalPropertiesImport: 0 };
                     });
@@ -8074,8 +8098,8 @@ ${renderBottomNavigation()}
 
                     usersSnapshot.docs.forEach(doc => {
                         const user = doc.data();
-                        user.proprieta?.forEach(prop => {
-                            const groupName = prop.gruppo || 'Senza Gruppo';
+                        (Array.isArray(user.proprieta) ? user.proprieta : []).filter(Boolean).forEach(prop => {
+                            const groupName = String(prop.gruppo || 'Senza Gruppo');
                             if (!groupedData[groupName]) {
                                 groupedData[groupName] = { users: [], totalMillesimiImport: 0, totalPropertiesImport: 0 };
                             }
@@ -9738,9 +9762,11 @@ ${renderBottomNavigation()}
         `;
 
         let lastVisibleDoc = null; // Variabile per la paginazione
+        let activityAuthors = null; // iscritti: uid -> profilo, per mostrare l'autore vero
 
         const formatActivityLog = (activity) => {
-            const { type, details } = activity;
+            const { type } = activity;
+            const details = activity.details && typeof activity.details === 'object' ? activity.details : {};
             const detailsText = (text) => escapeHtml(text || 'N/D');
 
             switch (type) {
@@ -9776,7 +9802,7 @@ ${renderBottomNavigation()}
         };
 
         const renderActivityItemHTML = (activity) => {
-            const timestamp = activity.timestamp ? activity.timestamp.toDate().toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' }) : 'N/D';
+            const timestamp = typeof activity.timestamp?.toDate === 'function' ? activity.timestamp.toDate().toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'medium' }) : 'N/D';
             const naturalLanguageLog = formatActivityLog(activity);
 
             return `
@@ -9827,7 +9853,18 @@ ${renderBottomNavigation()}
                     return;
                 }
 
-                let activities = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // L'autore si ricava da userId (garantito dalle regole): nome e ruolo scritti nella voce
+                // arrivano dal dispositivo. Restano solo per chi non è più iscritto e per l'adm.
+                if (!loadMore || !activityAuthors) {
+                    activityAuthors = new Map((await getDocs(usersReadCollection())).docs.map(d => [d.id, d.data()]));
+                }
+                let activities = querySnapshot.docs.map(doc => {
+                    const a = { id: doc.id, ...doc.data() };
+                    const author = activityAuthors.get(a.userId);
+                    const name = author ? `${author.nome || ''} ${author.cognome || ''}`.trim() : '';
+                    if (name) { a.userName = name; a.userType = author.tipoUtente || a.userType; }
+                    return a;
+                });
 
                 // Filtri testuali applicati post-query
                 const filterUser = document.getElementById('filter-user')?.value.trim().toLowerCase();
@@ -9838,10 +9875,11 @@ ${renderBottomNavigation()}
                 }
                 // Il nuovo filtro controlla se il tipo di evento INIZIA con il prefisso selezionato
                 if (filterTypePrefix) {
-                    activities = activities.filter(act => act.type.startsWith(filterTypePrefix));
+                    activities = activities.filter(act => String(act.type || '').startsWith(filterTypePrefix));
                 }
 
-                const newHtml = activities.map(renderActivityItemHTML).join('');
+                // Una voce illeggibile non blocca le altre
+                const newHtml = activities.map(a => { try { return renderActivityItemHTML(a); } catch (err) { console.warn('Voce non leggibile:', a.id, err); return ''; } }).join('');
                 if (loadMore) {
                     container.innerHTML += newHtml;
                 } else {
@@ -11019,6 +11057,10 @@ ${renderBottomNavigation()}
         };
 
         // Da uno ZIP di backup ricava database e file. Restituisce { payload, json, files }.
+        // I percorsi dei file sono relativi al condominio: niente passaggi per uscirne.
+        const isSafeBackupPath = (p) => typeof p === 'string' && p !== '' && !/^condomini(\/|$)/.test(p) && !p.includes('\\')
+            && p.split('/').every(s => s !== '' && s !== '.' && s !== '..')
+            && !p.startsWith(`${BACKUP_STORAGE_ROOT}/`) && !p.startsWith('registration-photos/');
         const loadBackupPackageFromZip = async (zipBlob) => {
             const { entries, readEntry } = await readZipArchive(zipBlob);
             const dbEntry = entries.get('database.json');
@@ -11031,7 +11073,7 @@ ${renderBottomNavigation()}
                 try { manifest = JSON.parse(await (await readEntry(manifestEntry)).text()); } catch (e) { throw new Error('elenco file del backup non leggibile.'); }
             }
             const files = manifest
-                .filter(f => f && typeof f.path === 'string' && f.path && !f.path.startsWith(`${BACKUP_STORAGE_ROOT}/`) && !f.path.startsWith('registration-photos/') && entries.has(`files/${f.path}`))
+                .filter(f => f && isSafeBackupPath(f.path) && entries.has(`files/${f.path}`))
                 .map(f => ({
                     path: f.path,
                     size: Number(f.size) || 0,
@@ -11360,6 +11402,10 @@ ${renderBottomNavigation()}
                 count++; bytes += op.size;
             }
             await flush();
+            // Chi ha eliminato l'account dopo il backup non deve tornare visibile.
+            onProgress?.('Protezione dei dati degli account eliminati...');
+            await callFunction('anonimizzaDopoRipristino', { condominioId: activeCondoId })
+                .catch(err => { console.warn('Anonimizzazione non riuscita:', err); stats.anonymizeFailed = true; });
             await markRestoreWindow(3); // margine per le notifiche ancora in arrivo
             stats.safetyBackupId = safetyBackupId;
             stats.safetyTotalDocuments = safety.total;
@@ -11677,6 +11723,15 @@ ${renderBottomNavigation()}
             }
 
             const pkg = await loadStoredBackupPackage(backupId, record, setBackupProgress);
+            // File preparato da un amministratore: si applica come farebbe lui, dal server, con le
+            // sue limitazioni e senza cancellare nulla.
+            if (record.requestedByRole !== 'adm') {
+                if (!await confirmNoDeleteRestore(pkg.payload, pkg.files)) { setBackupProgress(''); return; }
+                await updateDoc(cDoc('backups', backupId), decision);
+                await logBackupAction('approved', backupId, { requestedByName: record.requestedByName, type: 'restore' });
+                await runNoDeleteRestore(backupId);
+                return;
+            }
             if (!await confirmDestructiveRestore(pkg.payload, pkg.files)) { setBackupProgress(''); return; }
             await updateDoc(cDoc('backups', backupId), { status: 'approved', ...decision });
             try {
@@ -13348,8 +13403,7 @@ ${renderBottomNavigation()}
 
         // --- Upload Foto Profilo per Registrazione ---
         const uploadRegistrationPhoto = async (userId, file) => {
-            const fileName = `${Date.now()}_${file.name}`;
-            const filePath = `registration-photos/${userId}/${fileName}`;
+            const filePath = `registration-photos/${userId}/foto`; // nome fisso: una sola foto per persona
             const fileRef = sRef(filePath);
             await uploadBytes(fileRef, file);
             return await getDownloadURL(fileRef);
@@ -13372,34 +13426,9 @@ ${renderBottomNavigation()}
             }
         };
 
-        const deleteRegistrationPhotosForUser = async (userId, photoUrl = null) => {
-            const tasks = [];
-            if (userId) {
-                tasks.push(deleteFolderContents(`registration-photos/${userId}`));
-            }
-            if (photoUrl && typeof photoUrl === 'string') {
-                try {
-                    const urlObj = new URL(photoUrl);
-                    let rawPath = urlObj.pathname;
-                    const oIdx = rawPath.indexOf('/o/');
-                    if (oIdx !== -1) {
-                        rawPath = rawPath.substring(oIdx + 3);
-                    }
-                    const cleanPath = decodeURIComponent(rawPath);
-                    if (cleanPath) {
-                        tasks.push(deleteObject(sRef(cleanPath)).catch(() => { }));
-                    }
-                } catch (e) {
-                    try {
-                        const match = photoUrl.match(/\/o\/(.+?)(\?|$)/);
-                        if (match && match[1]) {
-                            const cleanPath = decodeURIComponent(match[1]);
-                            tasks.push(deleteObject(sRef(cleanPath)).catch(() => { }));
-                        }
-                    } catch (err) { }
-                }
-            }
-            await Promise.all(tasks);
+        // Il link salvato nell'iscrizione lo scrive chi si registra: non va usato per cancellare.
+        const deleteRegistrationPhotosForUser = async (userId) => {
+            if (userId) await deleteFolderContents(`registration-photos/${userId}`);
             // Verifica: la cartella della foto deve risultare vuota. Restituisce i file rimasti.
             if (!userId) return 0;
             try {
@@ -15143,7 +15172,7 @@ ${renderBottomNavigation()}
                     vtCurrentUnitsData = updatedTable;
                     vtPreUnificationBackup = backupRecord;
                     try {
-                        localStorage.setItem('vt_pre_unify_backup', JSON.stringify(backupRecord));
+                        localStorage.setItem(preUnifyKey(vtCurrentDocRef), JSON.stringify(backupRecord));
                     } catch (e) { }
 
                     try {
@@ -15555,7 +15584,7 @@ ${renderBottomNavigation()}
 
                     vtCurrentUnitsData = restoredTable;
                     vtPreUnificationBackup = null;
-                    try { localStorage.removeItem('vt_pre_unify_backup'); } catch (e) { }
+                    try { localStorage.removeItem(preUnifyKey(vtCurrentDocRef)); } catch (e) { }
 
                     const currentUid = (currentUser && currentUser.uid) || 'admin';
                     const currentName = userProfile ? `${userProfile.nome || ''} ${userProfile.cognome || ''}`.trim() : 'Supervisore';
@@ -15595,7 +15624,7 @@ ${renderBottomNavigation()}
                         vtPreUnificationBackup = docData.preUnificationBackup || null;
                         if (!vtPreUnificationBackup) {
                             try {
-                                const local = localStorage.getItem('vt_pre_unify_backup');
+                                const local = localStorage.getItem(preUnifyKey(vtCurrentDocRef));
                                 if (local) vtPreUnificationBackup = JSON.parse(local);
                             } catch (e) { }
                         }
@@ -15624,7 +15653,7 @@ ${renderBottomNavigation()}
                         vtPreUnificationBackup = docData.preUnificationBackup || null;
                         if (!vtPreUnificationBackup) {
                             try {
-                                const local = localStorage.getItem('vt_pre_unify_backup');
+                                const local = localStorage.getItem(preUnifyKey(vtCurrentDocRef));
                                 if (local) vtPreUnificationBackup = JSON.parse(local);
                             } catch (e) { }
                         }
@@ -17911,10 +17940,9 @@ ${renderBottomNavigation()}
                     const contentHtml = `<p>${escapeHtml(comm.content).replace(/\n/g, '<br>')}</p>${attachmentsHtml}${deleteButtonHtml}`;
                     showModal(escapeHtml(comm.title), contentHtml);
 
-                    const latestCommQuery = query(cCol('communications'), orderBy("createdAt", "desc"), limit(1));
-                    const snapshot = await getDocs(latestCommQuery);
+                    const snapshot = await getReadableCommunications();
                     if (!snapshot.empty) {
-                        localStorage.setItem(`lastSeenComm_${currentUser.uid}`, snapshot.docs[0].data().createdAt.toMillis());
+                        localStorage.setItem(`lastSeenComm_${currentUser.uid}`, snapshot.docs[0].data().createdAt?.toMillis?.() || Date.now());
                         updateNotificationUI('bacheca', 0);
                     }
                 }
@@ -17923,6 +17951,38 @@ ${renderBottomNavigation()}
             }
         };
 
+        // Comunicazioni leggibili da chi usa l'app. Chi gestisce le legge tutte; il custode quelle
+        // inoltrate a lui; gli altri quelle per tutti o per i propri gruppi. Le regole rifiutano
+        // richieste più ampie, quindi si fa una richiesta per gruppo e si uniscono i risultati.
+        const canReadAllCommunications = () => ['adm', 'amministratore', 'supervisore', 'consigliere'].includes(userProfile?.tipoUtente)
+            || userProfile?.canAccessSupervisorFunctions === true;
+        const communicationQueries = () => {
+            if (canReadAllCommunications()) return [query(cCol('communications'))];
+            if (userProfile?.tipoUtente === 'custode') return [query(cCol('communications'), where('forwardToCustode', '==', true))];
+            const groups = [...new Set((userProfile?.proprieta || []).map(p => p.gruppo).filter(Boolean))];
+            return ['Tutti', ...groups].map(g => query(cCol('communications'), where('targetGroup', '==', g)));
+        };
+        const mergeCommunications = (lists) => {
+            const byId = new Map();
+            // senza data: documento tecnico "_init", non una comunicazione
+            lists.flat().forEach(d => { if (d.data().createdAt !== undefined) byId.set(d.id, d); });
+            const time = (d) => d.data().createdAt?.toMillis?.() ?? Infinity; // appena inviata: in cima
+            const docs = [...byId.values()].sort((a, b) => time(b) - time(a) || 0);
+            return { docs, empty: docs.length === 0, size: docs.length };
+        };
+        const subscribeCommunications = (callback) => {
+            const queries = communicationQueries();
+            const results = queries.map(() => null);
+            const done = (i, docs) => { results[i] = docs; if (results.every(Boolean)) callback(mergeCommunications(results)); };
+            const stops = queries.map((q, i) => onSnapshot(q, snap => done(i, snap.docs), err => {
+                console.warn('Comunicazioni non leggibili:', err?.code || err);
+                done(i, []);
+            }));
+            return () => stops.forEach(stop => stop());
+        };
+        const getReadableCommunications = async () => mergeCommunications(await Promise.all(
+            communicationQueries().map(q => getDocs(q).then(r => r.docs).catch(() => []))));
+
         const loadCommunications = () => {
             const listEl = document.getElementById("communications-list");
             if (!listEl) return;
@@ -17930,8 +17990,7 @@ ${renderBottomNavigation()}
             const searchInput = document.getElementById("communication-search");
             const searchTerm = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
-            const q = query(cCol('communications'), orderBy("createdAt", "desc"));
-            onSnapshot(q, snapshot => {
+            subscribeCommunications(snapshot => {
                 const userGroups = userProfile.proprieta?.map(p => p.gruppo).filter(Boolean) || [];
                 const canSeeAll = ['adm', 'supervisore', 'amministratore', 'consigliere'].includes(userProfile.tipoUtente);
 
@@ -18454,7 +18513,14 @@ ${renderBottomNavigation()}
             });
         };
 
+        // Una scheda con dati illeggibili non deve bloccare tutto l'elenco.
         const renderReportCardHTML = (report, reportId, index = null) => {
+            try { return buildReportCardHTML(report, reportId, index); } catch (err) {
+                console.warn('Segnalazione non leggibile:', reportId, err);
+                return '<div class="card"><p style="color:var(--secondary-text); margin:0;">Segnalazione con dati non leggibili.</p></div>';
+            }
+        };
+        const buildReportCardHTML = (report, reportId, index = null) => {
 
             if (!report.createdAt) return "";
 
@@ -20195,7 +20261,7 @@ ${renderBottomNavigation()}
                         const userId = docSnap.id;
                         const officialNom = window.getOfficialImportNominativo({ id: userId, ...user }, user);
                         const propertiesHtml = user.proprieta && user.proprieta.length > 0
-                            ? user.proprieta.map(p => `<li>${escapeHtml(p.interno)}: Piano ${escapeHtml(p.piano ?? 'N/A')}, ${(p.millesimi || 0).toFixed(2)} ‰ ${p.gruppo ? `- <strong>Gruppo:</strong> ${escapeHtml(p.gruppo)}` : ''}</li>`).join('')
+                            ? user.proprieta.map(p => `<li>${escapeHtml(p.interno)}: Piano ${escapeHtml(p.piano ?? 'N/A')}, ${(Number(p.millesimi) || 0).toFixed(2)} ‰ ${p.gruppo ? `- <strong>Gruppo:</strong> ${escapeHtml(p.gruppo)}` : ''}</li>`).join('')
                             : '<li>Nessuna proprietà.</li>';
 
                         const userObjectString = escapeHtml(JSON.stringify({ id: userId, ...user }));
@@ -20582,32 +20648,12 @@ ${renderBottomNavigation()}
                     });
                 }
 
-                // Aggiungi il nuovo record di voto
-                const userMillesimi = userProfile?.millesimiTotali || 0;
-                const userGroups = userProfile.proprieta?.map(p => p.gruppo).filter(Boolean).join(', ') || 'Nessun Gruppo';
-                updatedVoters.push({
-                    uid: currentUser.uid,
-                    name: `${userProfile.nome} ${userProfile.cognome}`,
-                    vote: newSelectedOptionsText.join(', '),
-                    millesimi: userMillesimi,
-                    gruppo: userGroups, // Aggiunto
-                    tipoUtente: userProfile.tipoUtente // Aggiunto
+                // Il voto lo registra il server, che ricontrolla i permessi e ricalcola i conteggi:
+                // nessuno può modificare i voti degli altri.
+                await callFunction('votaSondaggio', {
+                    condominioId: activeCondoId, pollId,
+                    scelte: newSelectedOptionsText.map(t => poll.options.findIndex(o => o.text === t))
                 });
-
-                // Scrittura atomica: si rilegge il sondaggio aggiornato, si sostituisce solo il voto di
-                // questo utente e i conteggi vengono ricalcolati dai votanti (nessun voto perso).
-                const myVoteRecord = updatedVoters.find(v => v.uid === currentUser.uid);
-                await runTransaction(db, async (t) => {
-                    const freshSnap = await t.get(pollRef);
-                    if (!freshSnap.exists()) throw new Error('Il sondaggio non esiste più.');
-                    const fresh = freshSnap.data();
-                    const voters = [...(fresh.voters || []).filter(v => v.uid !== currentUser.uid), myVoteRecord];
-                    const options = (fresh.options || []).map(opt => ({
-                        ...opt,
-                        votes: voters.filter(v => String(v.vote || '').split(', ').includes(opt.text)).length
-                    }));
-                    t.update(pollRef, { options, voters });
-                }, CONCURRENT_TX_OPTIONS);
                 await logActivity("poll_voted", currentUser.uid, `${userProfile.nome} ${userProfile.cognome}`, {
                     pollTitle: poll.title,
                     option: newSelectedOptionsText.join(', '),
@@ -21203,7 +21249,7 @@ ${renderBottomNavigation()}
                     // Eliminazione delle foto di registrazione dei convalidati, con verifica finale.
                     const notDeleted = [];
                     for (const p of photosToDelete) {
-                        const remaining = await deleteRegistrationPhotosForUser(p.userId, p.url).catch(() => -1);
+                        const remaining = await deleteRegistrationPhotosForUser(p.userId).catch(() => -1);
                         if (remaining !== 0) notDeleted.push(p.name || p.userId);
                     }
                     await cleanupAllValidatedRegistrationPhotos();
@@ -22210,9 +22256,7 @@ ${renderBottomNavigation()}
             // Logica speciale per il custode: controlla tutte le comunicazioni inoltrate
             if (userRole === 'custode') {
                 // Per il custode, controlla tutte le comunicazioni con forwardToCustode === true
-                const q = query(cCol('communications'), orderBy("createdAt", "desc"));
-
-                communicationsListener = onSnapshot(q, snapshot => {
+                communicationsListener = subscribeCommunications(snapshot => {
                     const unreadCount = snapshot.docs.filter(docSnap => {
                         const comm = docSnap.data();
                         // Il custode vede solo le comunicazioni inoltrate a lui
@@ -22240,12 +22284,10 @@ ${renderBottomNavigation()}
                 localStorage.setItem(`lastSeenComm_${currentUser.uid}`, lastSeen);
             }
 
-            const lastSeenDate = new Date(lastSeen);
-            const q = query(cCol('communications'), where("createdAt", ">", lastSeenDate));
-
-            communicationsListener = onSnapshot(q, snapshot => {
+            communicationsListener = subscribeCommunications(snapshot => {
                 const unreadCount = snapshot.docs.filter(docSnap => {
                     const comm = docSnap.data();
+                    if (!(comm.createdAt?.toMillis?.() > lastSeen)) return false;
                     const userRole = userProfile?.tipoUtente;
                     const userGroups = userProfile.proprieta?.map(p => p.gruppo).filter(Boolean) || [];
                     const canSeeAll = ['adm', 'supervisore', 'amministratore', 'consigliere'].includes(userRole);
