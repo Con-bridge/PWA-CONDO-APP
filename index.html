@@ -12925,10 +12925,15 @@ ${renderBottomNavigation()}
                         // 2. Upload files if they exist
                         if (selectedCommunicationFiles.length > 0) {
                             publishBtn.textContent = 'Caricamento allegati...';
+                            // A chi è destinato il file: le regole lo fanno scaricare solo a loro.
+                            const customMetadata = {
+                                gruppo: targetGroup,
+                                custode: String(document.getElementById("comm-forward-custode")?.checked || false)
+                            };
                             const uploadPromises = selectedCommunicationFiles.map(file => {
                                 const filePath = `communications/${commId}/${Date.now()}_${file.name}`;
                                 const fileRef = sRef(filePath);
-                                return uploadBytes(fileRef, file).then(() => getDownloadURL(fileRef));
+                                return uploadBytes(fileRef, file, { contentType: file.type || 'application/octet-stream', customMetadata }).then(() => getDownloadURL(fileRef));
                             });
                             fileUrls = await Promise.all(uploadPromises);
                         }
