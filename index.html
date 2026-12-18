@@ -3933,6 +3933,17 @@
             if (!snap?.exists() || currentUser?.uid !== uid || !userProfile) return;
             for (const k of ['nome', 'cognome']) if (snap.data()[k]) userProfile[k] = snap.data()[k];
         });
+        // Cella CSV: virgolette raddoppiate; un testo che inizia con = + - @ verrebbe eseguito da Excel
+        // come formula, quindi lo si fa precedere da un apostrofo. Numeri e trattino restano uguali.
+        const csvCell = (value) => {
+            const text = String(value ?? '').replace(/"/g, '""');
+            return /^\s*[=+\-@]/.test(text) && !/^(-+|[+-]?\d+([.,]\d+)*)$/.test(text.trim()) ? `'${text}` : text;
+        };
+        // Riga CSV: csvRow`"${a}","testo ${b}"` protegge ogni valore inserito.
+        const csvRow = (parts, ...values) => parts.reduce((row, part, i) => row
+            + (parts[i - 1].endsWith('"') ? csvCell(values[i - 1]) : String(values[i - 1] ?? '').replace(/"/g, '""')) + part);
+        window.csvCell = csvCell;
+        window.csvRow = csvRow;
         const logActivity = async (type, userId, userName, details = {}) => {
             if (!userId || !userName) {
                 console.warn("Tentativo di logging senza userId o userName.", { type, details });
@@ -35671,11 +35682,11 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
                 csvLines.push(`"==============================================================="`);
                 csvLines.push(`"VERBALE E REPORT COMPLETO ASSEMBLEA CONDOMINIALE"`);
                 csvLines.push(`"==============================================================="`);
-                csvLines.push(`"Titolo assemblea","${(assembly.title || 'Assemblea').replace(/"/g, '""')}"`);
-                csvLines.push(`"Stato attuale","${(assembly.status || '').toUpperCase()}"`);
-                csvLines.push(`"Data programmata","${scheduledDateStr}"`);
-                csvLines.push(`"Data e ora avvio formale","${startedAtStr}"`);
-                csvLines.push(`"Data e ora conclusione","${concludedAtStr}"`);
+                csvLines.push(csvRow`"Titolo assemblea","${(assembly.title || 'Assemblea')}"`);
+                csvLines.push(csvRow`"Stato attuale","${(assembly.status || '').toUpperCase()}"`);
+                csvLines.push(csvRow`"Data programmata","${scheduledDateStr}"`);
+                csvLines.push(csvRow`"Data e ora avvio formale","${startedAtStr}"`);
+                csvLines.push(csvRow`"Data e ora conclusione","${concludedAtStr}"`);
 
                 const presidentName = assembly.president?.nome || assembly.president?.name || 'Non eletto';
                 let presidentModeStr = '-';
@@ -35688,21 +35699,21 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
                         presidentModeStr = assembly.president.mode || 'Acclamazione';
                     }
                 }
-                csvLines.push(`"Presidente dell'assemblea","${presidentName.replace(/"/g, '""')}"`);
-                csvLines.push(`"Modalità elezione presidente","${presidentModeStr.replace(/"/g, '""')}"`);
+                csvLines.push(csvRow`"Presidente dell'assemblea","${presidentName}"`);
+                csvLines.push(csvRow`"Modalità elezione presidente","${presidentModeStr}"`);
                 csvLines.push(``);
 
                 // --- SEZIONE 2: QUORUM COSTITUTIVO E REGISTRO PRESENZE ---
                 csvLines.push(`"--- REGISTRO PRESENZE E QUORUM COSTITUTIVO ---"`);
                 csvLines.push(`"RIEPILOGO GENERALE QUORUM COSTITUTIVO:"`);
-                csvLines.push(`"Totale condòmini del fabbricato (teste totali)","${qInfo.totalBuildingUsers} teste"`);
-                csvLines.push(`"Totale millesimi condominiali (valore complessivo edificio)","${qInfo.totalBuildingMillesimi.toFixed(2)} ‰"`);
-                csvLines.push(`"Condòmini presenti fisicamente in aula","${physicalPresentHeads} teste"`);
-                csvLines.push(`"Condòmini rappresentati per delega","${proxyHeads} teste"`);
-                csvLines.push(`"Totale presenze costitutive (teste presenti + deleghe)","${qInfo.presentHeads} teste"`);
-                csvLines.push(`"Totale millesimi presenti e rappresentati in assemblea","${qInfo.presentMillesimi.toFixed(2)} ‰"`);
-                csvLines.push(`"Quorum costitutivo richiesto","${qInfo.description} [Min. ${qInfo.requiredHeads} teste e ${qInfo.requiredMillesimi.toFixed(2)} ‰]"`);
-                csvLines.push(`"ESITO QUORUM COSTITUTIVO","${constitutiveOutcomeStr}"`);
+                csvLines.push(csvRow`"Totale condòmini del fabbricato (teste totali)","${qInfo.totalBuildingUsers} teste"`);
+                csvLines.push(csvRow`"Totale millesimi condominiali (valore complessivo edificio)","${qInfo.totalBuildingMillesimi.toFixed(2)} ‰"`);
+                csvLines.push(csvRow`"Condòmini presenti fisicamente in aula","${physicalPresentHeads} teste"`);
+                csvLines.push(csvRow`"Condòmini rappresentati per delega","${proxyHeads} teste"`);
+                csvLines.push(csvRow`"Totale presenze costitutive (teste presenti + deleghe)","${qInfo.presentHeads} teste"`);
+                csvLines.push(csvRow`"Totale millesimi presenti e rappresentati in assemblea","${qInfo.presentMillesimi.toFixed(2)} ‰"`);
+                csvLines.push(csvRow`"Quorum costitutivo richiesto","${qInfo.description} [Min. ${qInfo.requiredHeads} teste e ${qInfo.requiredMillesimi.toFixed(2)} ‰]"`);
+                csvLines.push(csvRow`"ESITO QUORUM COSTITUTIVO","${constitutiveOutcomeStr}"`);
                 csvLines.push(``);
                 csvLines.push(`"ELENCO DETTAGLIATO CONDÒMINI E PRESENZE:"`);
                 csvLines.push(`"Unità immobiliare","Intestatario / condòmino","Millesimi","Stato presenza","Eventuale delegato / delegante"`);
@@ -35819,7 +35830,7 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
 
                 attendanceRows.sort((a, b) => a.personName.localeCompare(b.personName));
                 attendanceRows.forEach(r => {
-                    csvLines.push(`"${r.unita}","${r.personName}","${r.millesimi}","${r.status}","${r.delegateName}"`);
+                    csvLines.push(csvRow`"${r.unita}","${r.personName}","${r.millesimi}","${r.status}","${r.delegateName}"`);
                 });
                 csvLines.push(``);
 
@@ -35827,7 +35838,7 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
                 csvLines.push(`"--- ESITO DETTAGLIATO VOTAZIONI ORDINE DEL GIORNO ---"`);
                 agenda.forEach((item, idx) => {
                     const pointDisplayNum = window.getPointDisplayNumber ? window.getPointDisplayNumber(agenda, idx) : `${idx + 1}`;
-                    const pointTitleStr = (item.title || '').replace(/"/g, '""');
+                    const pointTitleStr = item.title || '';
                     const pointLabel = item.isScopeModification
                         ? `Punto ${pointDisplayNum} (Modifica ambito)`
                         : `Punto ${pointDisplayNum}`;
@@ -35955,19 +35966,19 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
                         }
                     }
 
-                    csvLines.push(`"${pointLabel}","${pointTitleStr}${item.isScopeModification ? ' [MODIFICA AMBITO]' : ''}"`);
-                    csvLines.push(`"Ambito votazione","${scopeStr.replace(/"/g, '""')}"`);
+                    csvLines.push(csvRow`"${pointLabel}","${pointTitleStr}${item.isScopeModification ? ' [MODIFICA AMBITO]' : ''}"`);
+                    csvLines.push(csvRow`"Ambito votazione","${scopeStr}"`);
                     if (isGroupScope) {
-                        csvLines.push(`"Base millesimale scala/gruppo","${baseMillesimaleStr}"`);
+                        csvLines.push(csvRow`"Base millesimale scala/gruppo","${baseMillesimaleStr}"`);
                     } else {
-                        csvLines.push(`"Base millesimale edificio","${baseMillesimaleStr}"`);
+                        csvLines.push(csvRow`"Base millesimale edificio","${baseMillesimaleStr}"`);
                     }
-                    csvLines.push(`"Quorum deliberativo richiesto","${quorumDeliberativoStr.replace(/"/g, '""')}"`);
-                    csvLines.push(`"Totale votanti","${totalVotedHeads} teste","${totalVotedMillesimi.toFixed(2)} ‰ su ${baseMillesimaleStr}"`);
-                    csvLines.push(`"Favorevoli","${favHeads} teste","${favMil.toFixed(2)} ‰","(${favPct}% su base millesimale)"`);
-                    csvLines.push(`"Contrari","${conHeads} teste","${conMil.toFixed(2)} ‰","(${conPct}% su base millesimale)"`);
-                    csvLines.push(`"Astenuti","${astHeads} teste","${astMil.toFixed(2)} ‰","(${astPct}% su base millesimale)"`);
-                    csvLines.push(`"ESITO FINALE DELIBERA","${finalOutcomeStr}"`);
+                    csvLines.push(csvRow`"Quorum deliberativo richiesto","${quorumDeliberativoStr}"`);
+                    csvLines.push(csvRow`"Totale votanti","${totalVotedHeads} teste","${totalVotedMillesimi.toFixed(2)} ‰ su ${baseMillesimaleStr}"`);
+                    csvLines.push(csvRow`"Favorevoli","${favHeads} teste","${favMil.toFixed(2)} ‰","(${favPct}% su base millesimale)"`);
+                    csvLines.push(csvRow`"Contrari","${conHeads} teste","${conMil.toFixed(2)} ‰","(${conPct}% su base millesimale)"`);
+                    csvLines.push(csvRow`"Astenuti","${astHeads} teste","${astMil.toFixed(2)} ‰","(${astPct}% su base millesimale)"`);
+                    csvLines.push(csvRow`"ESITO FINALE DELIBERA","${finalOutcomeStr}"`);
                     csvLines.push(`"Dettaglio voti espressi:"`);
                     csvLines.push(`"Votante / condòmino","Espressione di voto","Millesimi","Teste","Tipologia voto","Data/ora voto"`);
 
@@ -35989,7 +36000,7 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
                         if (isProxy && delegateName) {
                             voterNameStr += ` (Delega a ${delegateName})`;
                         }
-                        csvLines.push(`"${voterNameStr.replace(/"/g, '""')}","${v.choice}","${(v.millesimi || 0).toFixed(2)} ‰","${v.heads || 1}","${voteType}","${voteTimeStr}"`);
+                        csvLines.push(csvRow`"${voterNameStr}","${v.choice}","${(v.millesimi || 0).toFixed(2)} ‰","${v.heads || 1}","${voteType}","${voteTimeStr}"`);
                     });
                     csvLines.push(``);
                 });
@@ -35999,7 +36010,7 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
                 csvLines.push(`"Data e ora","Tipo evento","Descrizione evento"`);
                 eventLog.forEach(log => {
                     const logTimeStr = log.dateTimeStr || formatTimestamp(log.timestamp);
-                    csvLines.push(`"${logTimeStr}","${log.type || ''}","${(log.description || '').replace(/"/g, '""')}"`);
+                    csvLines.push(csvRow`"${logTimeStr}","${log.type || ''}","${(log.description || '')}"`);
                 });
 
                 const csvString = csvLines.join('\n');
@@ -45370,7 +45381,7 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                     XLSX.utils.book_append_sheet(wb, ws, "Template");
                     XLSX.writeFile(wb, filename);
                 } else if (data.length > 0) {
-                    const csvContent = "\uFEFF" + data.map(e => e.map(cell => `"${(cell || '').replace(/"/g, '""')}"`).join(",")).join("\n");
+                    const csvContent = "\uFEFF" + data.map(e => e.map(cell => `"${csvCell(cell)}"`).join(",")).join("\n");
                     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
                     const link = document.createElement("a");
                     const csvFilename = filename.replace('.xlsx', '.csv');
