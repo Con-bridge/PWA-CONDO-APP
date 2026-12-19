@@ -3397,10 +3397,10 @@
         // del condominio e il titolare. Tutti gli altri leggono "profiliPubblici", la copia senza
         // dati di contatto tenuta aggiornata dalla Cloud Function (stessi id e campi).
         const canReadFullUserProfiles = () => !!userProfile
-            && (['adm', 'amministratore', 'supervisore'].includes(userProfile.tipoUtente)
+            && (['adm', 'amministratore'].includes(userProfile.tipoUtente)
                 || userProfile.canAccessSupervisorFunctions === true);
         // Crea nuovo fornitore, Abilita custode e Contatti di riserva: per ruolo, non con il permesso speciale.
-        const canUseRoleFunctions = () => ['amministratore', 'supervisore', 'adm'].includes(userProfile?.tipoUtente);
+        const canUseRoleFunctions = () => ['amministratore', 'adm'].includes(userProfile?.tipoUtente);
         const usersReadCollection = () => cCol(canReadFullUserProfiles() ? 'membri' : 'profiliPubblici');
         const userReadDoc = (uid) => cDoc((uid === currentUser?.uid || canReadFullUserProfiles()) ? 'membri' : 'profiliPubblici', uid);
         // Segnalazioni: un condomino può leggere solo quelle create da lui o indirizzate a lui.
@@ -3826,7 +3826,7 @@
             'numeri_utili': { enabled: true, allowedRoles: ['tutti'] },
             'report': { enabled: true, allowedRoles: ['tutti'] },
             'archivio': { enabled: true, allowedRoles: ['tutti'] },
-            'assemblee': { enabled: true, allowedRoles: ['condomino', 'amministratore', 'consigliere', 'supervisore', 'adm'] }
+            'assemblee': { enabled: true, allowedRoles: ['condomino', 'amministratore', 'consigliere', 'adm'] }
         };
         // aggiorna: true rilegge le abilitazioni senza perdere quelle note se la rete manca.
         const loadServicePermissions = async ({ aggiorna = false } = {}) => {
@@ -3845,16 +3845,21 @@
             }
         };
 
-        // Abilita e disabilita i servizi: adm e supervisore (come nelle regole), non il permesso speciale.
-        const canManageServices = () => ['adm', 'supervisore'].includes(userProfile?.tipoUtente);
-        // Permesso speciale ("funzioni supervisore"): lo assegnano adm e amministratori.
-        const canGrantSpecialPermission = () => ['adm', 'amministratore'].includes(userProfile?.tipoUtente);
-        // Pulizia dati (eliminazione in blocco): per ruolo, non all'amministratore né con il permesso speciale.
-        const canCleanData = () => ['adm', 'supervisore'].includes(userProfile?.tipoUtente);
-        // Chi può dare o togliere un ruolo (come nelle regole): il supervisore solo l'adm,
-        // l'amministratore solo adm e amministratore, gli altri tutto lo staff.
+        // Supervisore: consigliere a cui l'adm ha dato le funzioni di gestione (canAccessSupervisorFunctions).
+        // Non è un ruolo a parte: vota e riceve le segnalazioni come consigliere.
+        const isSupervisorMember = (member) => member?.tipoUtente === 'consigliere' && member?.canAccessSupervisorFunctions === true;
+        // Funzioni di gestione: adm, amministratore (le ha sempre) e supervisori.
+        const hasManagementFunctions = () => userProfile?.tipoUtente === 'adm' || userProfile?.canAccessSupervisorFunctions === true;
+        // Solo l'adm (come nelle regole): abilita i servizi, nomina i supervisori, pulisce i dati in blocco.
+        const canManageServices = () => userProfile?.tipoUtente === 'adm';
+        const canGrantSpecialPermission = () => userProfile?.tipoUtente === 'adm';
+        const canCleanData = () => userProfile?.tipoUtente === 'adm';
+        // Chi può dare o togliere un ruolo (come nelle regole): l'amministratore solo adm e
+        // amministratore, gli altri tutto lo staff. Un supervisore lo toglie solo l'adm.
         const canAssignRole = (role) => userProfile?.tipoUtente === 'adm'
-            || (role === 'amministratore' ? userProfile?.tipoUtente === 'amministratore' : !['supervisore', 'adm'].includes(role));
+            || (role === 'amministratore' ? userProfile?.tipoUtente === 'amministratore' : role !== 'adm');
+        const canManageMember = (member) => userProfile?.tipoUtente === 'adm'
+            || (canAssignRole(member?.tipoUtente) && !isSupervisorMember(member));
         // Un ruolo senza il servizio Segnalazioni non le vedrebbe: non va proposto come destinatario.
         // Lo sviluppatore (adm) non è tra i ruoli disattivabili.
         const canReceiveReports = (role) => {
@@ -4275,7 +4280,7 @@
 
         // ===== CAMBIO CONDOMINIO =====
         const canSwitchCondo = () => !!activeCondoId && myCondos.length > 0;
-        const ROLE_LABELS = { adm: 'Adm', amministratore: 'Amministratore', supervisore: 'Supervisore', consigliere: 'Consigliere', condomino: 'Condòmino', custode: 'Custode', fornitore: 'Fornitore' };
+        const ROLE_LABELS = { adm: 'Adm', amministratore: 'Amministratore', consigliere: 'Consigliere', condomino: 'Condòmino', custode: 'Custode', fornitore: 'Fornitore' };
         // Si ricarica l'app: ascoltatori, cache delle schermate e permessi ripartono puliti.
         window.switchCondo = (cid) => {
             if (!currentUser || !myCondos.some(c => c.id === cid)) return;
@@ -4777,7 +4782,6 @@
                                 <option value="consigliere">Consigliere</option>
                                 <option value="custode">Custode</option>
                                 <option value="fornitore">Fornitore</option>
-                                ${canAssignRole('supervisore') ? '<option value="supervisore">Supervisore</option>' : ''}
                                 ${canAssignRole('amministratore') ? '<option value="amministratore">Amministratore</option>' : ''}
                             </select>
                         </div>
@@ -5920,7 +5924,7 @@
             }
 
             // Se la pagina è per Supervisore/ADM/Amministratore (o utente con permesso speciale), ma l'utente non ha i requisiti, blocca.
-            const hasSupervisorAccess = ['supervisore', 'adm', 'amministratore'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm', 'amministratore'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true;
             if (supervisorePages.includes(e) && !hasSupervisorAccess) {
                 console.warn(`Accesso negato per il ruolo '${userType}' (senza permessi speciali) alla pagina '${e}'. Reindirizzamento.`);
                 navigateTo('dashboard'); // Reindirizza a una pagina sicura
@@ -6159,9 +6163,8 @@
             else if (rawRole === 'amministratore') formattedRole = 'Amministratore';
             else if (rawRole === 'condomino') formattedRole = 'Condòmino';
             else if (rawRole === 'custode') formattedRole = 'Custode';
-            else if (rawRole === 'consigliere') formattedRole = 'Consigliere';
+            else if (rawRole === 'consigliere') formattedRole = isSupervisorMember(userProfile) ? 'Consigliere · Supervisore' : 'Consigliere';
             else if (rawRole === 'fornitore') formattedRole = 'Fornitore';
-            else if (rawRole === 'supervisore') formattedRole = 'Supervisore';
 
             // Sotto il logo: il condominio attivo (tocco = cambio condominio, se ce n'è più d'uno).
             const switchable = canSwitchCondo();
@@ -6245,7 +6248,7 @@
                             <div class="form-group"><label for="cognome" class="form-label">Cognome</label><input id="cognome" name="cognome" type="text" placeholder="Rossi" class="form-input"></div>
                         </div>
                         <input id="tipo-utente" name="tipo-utente" type="hidden" value="condomino">
-                        <p style="font-size: 0.8rem; color: var(--secondary-text); text-align: center; margin-top: -0.5rem; margin-bottom: 1rem;">La registrazione è consentita solo ai condomini. Per altri ruoli, contattare il supervisore.</p>
+                        <p style="font-size: 0.8rem; color: var(--secondary-text); text-align: center; margin-top: -0.5rem; margin-bottom: 1rem;">La registrazione è consentita solo ai condomini. Per altri ruoli, contattare l'amministratore.</p>
                         
                         <div class="form-group custom-dropdown-container">
                             <label for="nominativo-search" class="form-label">Nominativo proprietario</label>
@@ -6292,7 +6295,7 @@
                         </div>
 
                         <div class="permission-item flex items-center justify-between">
-                            <label for="allowAdminViewContacts" class="flex-grow pr-4" style="color: var(--secondary-text); font-size: 0.9rem;">Consenti ad Adm, supervisor e Amministratore di visualizzare i tuoi recapiti email e telefonici</label>
+                            <label for="allowAdminViewContacts" class="flex-grow pr-4" style="color: var(--secondary-text); font-size: 0.9rem;">Consenti ad adm, amministratore e supervisori di visualizzare i tuoi recapiti email e telefonici</label>
                             <input type="checkbox" id="allowAdminViewContacts" name="allowAdminViewContacts" class="form-check-input" checked disabled>
                         </div>
                     </div>
@@ -6366,7 +6369,7 @@
     <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12,2L13.09,8.26L22,9L13.09,9.74L12,16L10.91,9.74L2,9L10.91,8.26L12,2Z"/></svg>
     <span>Segnala</span>
 </a>` : ''}
-    ${['supervisore', 'adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userProfile?.tipoUtente) ? `<a href="#" onclick="navigateTo('solleciti_menu', event)" class="nav-item ${['solleciti_menu', 'solleciti_inviati', 'solleciti_ricevuti'].includes(currentPage) ? 'active' : ''}">
+    ${['adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userProfile?.tipoUtente) ? `<a href="#" onclick="navigateTo('solleciti_menu', event)" class="nav-item ${['solleciti_menu', 'solleciti_inviati', 'solleciti_ricevuti'].includes(currentPage) ? 'active' : ''}">
     <span id="solleciti-notification-badge" class="notification-badge hidden"></span>
     <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
     <span>Solleciti</span>
@@ -6410,7 +6413,7 @@
         </div>
     `);
             }
-            if (['supervisore', 'adm', 'amministratore', 'consigliere'].includes(userProfile?.tipoUtente)) {
+            if (['adm', 'amministratore', 'consigliere'].includes(userProfile?.tipoUtente)) {
                 dashboardItemsHtml.push(`
         <div onclick="navigateTo('solleciti_menu')" class="dashboard-item">
             <div class="dashboard-card" style="position: relative;">
@@ -6504,7 +6507,7 @@
                             <p>Gestione condominii</p>
                         </div>
                     `);
-            } else if (userProfile?.tipoUtente !== 'amministratore' && (userProfile?.tipoUtente === 'supervisore' || userProfile?.canAccessSupervisorFunctions)) {
+            } else if (userProfile?.tipoUtente !== 'amministratore' && userProfile?.canAccessSupervisorFunctions) {
                 const rolesRequiringWarning = ['consigliere', 'amministratore', 'adm'];
                 const shouldShowWarning = rolesRequiringWarning.includes(userProfile?.tipoUtente);
                 const supervisorFunctionOnclick = shouldShowWarning ? "showSupervisorWarningForConsigliere()" : "navigateTo('gestioneGruppi')";
@@ -6838,7 +6841,7 @@
 `;
 
         const renderBachecaCrea = () => {
-            const canUpload = ['amministratore', 'supervisore', 'consigliere', 'adm'].includes(userProfile?.tipoUtente);
+            const canUpload = ['amministratore', 'consigliere', 'adm'].includes(userProfile?.tipoUtente);
 
             const uploadSectionHtml = canUpload ? `
             <div>
@@ -6870,7 +6873,7 @@
                         </div>
 
                         
-                        ${['adm', 'supervisore', 'consigliere', 'amministratore'].includes(userProfile?.tipoUtente) ? `
+                        ${['adm', 'consigliere', 'amministratore'].includes(userProfile?.tipoUtente) ? `
                         <div class="form-group">
                             <label class="flex items-center gap-3 p-3 rounded-md cursor-pointer" style="background-color: var(--surface-color-light);">
                                 <input type="checkbox" id="comm-forward-custode" style="width: 20px; height: 20px; accent-color: var(--accent-color); flex-shrink: 0;">
@@ -6891,7 +6894,7 @@
 
 
         const renderBacheca = () => {
-            const canCreate = ['supervisore', 'amministratore', 'adm', 'consigliere'].includes(userProfile?.tipoUtente);
+            const canCreate = ['amministratore', 'adm', 'consigliere'].includes(userProfile?.tipoUtente);
             const createButtonHtml = canCreate ? `
                 <div onclick="navigateTo('bacheca_crea')" class="dashboard-item">
                     <div class="dashboard-card">
@@ -6972,8 +6975,8 @@
                                             <div><label class="form-label">Tipo di sondaggio</label>
                         <select id="poll-type" required class="form-select">
                             <option value="">Seleziona tipo...</option>
-                            <option value="supervisor-consiglieri">Sondaggio rivolto a Supervisor e Consiglieri</option>
-                            <option value="condomini">Sondaggio rivolto ai Condomini</option>
+                            <option value="condomini">Tutti i condomini (o un solo gruppo)</option>
+                            <option value="supervisor-consiglieri">Solo i consiglieri</option>
                         </select>
                     </div>
                     <!-- NUOVO: Sezione per la selezione del target dei condomini -->
@@ -7027,7 +7030,7 @@
                     <div>
                         <select id="poll-type-filter" class="form-select w-full">
                             <option value="">Tutti i tipi</option>
-                            <option value="supervisor-consiglieri">Supervisor e Consiglieri</option>
+                            <option value="supervisor-consiglieri">Solo i consiglieri</option>
                             <option value="condomini">Condomini</option>
                         </select>
                     </div>
@@ -7047,7 +7050,7 @@
                     <div>
                         <select id="poll-type-filter" class="form-select w-full">
                             <option value="">Tutti i tipi</option>
-                            <option value="supervisor-consiglieri">Supervisor e Consiglieri</option>
+                            <option value="supervisor-consiglieri">Solo i consiglieri</option>
                             <option value="condomini">Condomini</option>
                         </select>
                     </div>
@@ -7067,7 +7070,7 @@
                     <div>
                         <select id="poll-type-filter" class="form-select w-full">
                             <option value="">Tutti i tipi</option>
-                            <option value="supervisor-consiglieri">Supervisor e Consiglieri</option>
+                            <option value="supervisor-consiglieri">Solo i consiglieri</option>
                             <option value="condomini">Condomini</option>
                         </select>
                     </div>
@@ -7079,7 +7082,7 @@
 
         const renderSegnalazioniMenu = () => {
             const userRole = userProfile?.tipoUtente;
-            const isManager = ["amministratore", "custode", "consigliere", "fornitore", "supervisore", "adm"].includes(userRole);
+            const isManager = ["amministratore", "custode", "consigliere", "fornitore", "adm"].includes(userRole);
 
             let menuItemsHtml = [];
 
@@ -7111,7 +7114,7 @@
             `);
 
             // 3. Solleciti (Posizione: basso a sinistra)
-            if (['supervisore', 'adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userRole)) {
+            if (['adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userRole)) {
                 menuItemsHtml.push(`
                     <div onclick="navigateTo('solleciti_menu')" class="dashboard-item">
                         <div class="dashboard-card" style="position: relative;">
@@ -7160,7 +7163,6 @@
                 { value: 'consigliere', text: 'Consiglieri' },
                 { value: 'custode', text: 'Custode' },
                 { value: 'fornitore', text: 'Singolo Fornitore' },
-                { value: 'supervisore', text: 'Supervisor' }
             ];
 
             let allowedValues = [];
@@ -7168,10 +7170,10 @@
             // Determine allowed recipients based on user role
             switch (userRole) {
                 case 'amministratore':
-                    allowedValues = ['supervisore', 'condomino', 'fornitore', 'custode', 'consigliere', 'adm'];
+                    allowedValues = ['condomino', 'fornitore', 'custode', 'consigliere', 'adm'];
                     break;
                 case 'adm':
-                    allowedValues = ['supervisore', 'amministratore', 'condomino', 'fornitore', 'custode', 'consigliere'];
+                    allowedValues = ['amministratore', 'condomino', 'fornitore', 'custode', 'consigliere'];
                     break;
                 case 'custode':
                     allowedValues = ['amministratore', 'condomino', 'consigliere', 'adm'];
@@ -7180,9 +7182,6 @@
                     }
                     break;
                 case 'consigliere':
-                    allowedValues = ['amministratore', 'custode', 'consigliere', 'adm', 'supervisore', 'condomino'];
-                    break;
-                case 'supervisore':
                     allowedValues = ['amministratore', 'custode', 'consigliere', 'adm', 'condomino'];
                     break;
                 case 'fornitore':
@@ -7581,7 +7580,7 @@
                             </div>
 
                             <div class="permission-item flex items-center justify-between">
-                                <label for="profile_allowAdminViewContacts" class="flex-grow pr-4" style="color: var(--secondary-text); font-size: 0.9rem;">Consenti ad Adm, supervisor e Amministratore di visualizzare i tuoi recapiti email e telefonici</label>
+                                <label for="profile_allowAdminViewContacts" class="flex-grow pr-4" style="color: var(--secondary-text); font-size: 0.9rem;">Consenti ad adm, amministratore e supervisori di visualizzare i tuoi recapiti email e telefonici</label>
                                 <input type="checkbox" id="profile_allowAdminViewContacts" name="allowAdminViewContacts" class="form-check-input" checked disabled>
                             </div>
                         </div>
@@ -7653,7 +7652,7 @@
         window.openAccountManagementModal = openAccountManagementModal;
 
         const renderInfoUtili = () => {
-            const isSupervisoreOrAdm = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const isSupervisoreOrAdm = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
 
             if (isSupervisoreOrAdm) {
                 // Vista per Supervisore e ADM
@@ -7751,7 +7750,7 @@ ${renderBottomNavigation()}
         };
 
         const renderNumeriUtiliImportati = () => {
-            const canImport = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const canImport = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
 
             if (!canImport) {
                 return `
@@ -7857,7 +7856,7 @@ ${renderBottomNavigation()}
         };
 
         const renderNumeriUtiliManuali = () => {
-            const canManage = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const canManage = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
 
             if (!canManage) {
                 return `
@@ -9229,6 +9228,7 @@ ${renderBottomNavigation()}
         const renderGestioneGruppiMenu = () => `
         ${renderHeader(userProfile?.tipoUtente === 'adm' ? 'Funzioni admin' : userProfile?.tipoUtente === 'amministratore' ? 'Funzioni amministratore' : 'Funzioni supervisore')}
         <main>
+            <h2 id="functions-title" class="section-title">${userProfile?.tipoUtente === 'adm' ? 'Funzioni admin' : userProfile?.tipoUtente === 'amministratore' ? 'Funzioni amministratore' : 'Funzioni supervisore'}</h2>
             <p id="scope-note" style="background: var(--surface-color-light); border-left: 4px solid var(--accent-color); border-radius: var(--radius-sm); padding: 0.75rem 1rem; font-size: 0.85rem; line-height: 1.5; color: var(--secondary-text); margin: 0 0 1rem;">
                 Le modifiche valgono <strong>solo per ${escapeHtml(activeCondo?.nome || 'il condominio attivo')}</strong>.${userProfile?.tipoUtente === 'adm' ? ' Fanno eccezione le voci con la scritta "Tutti i condomini".' : ''}
             </p>
@@ -9310,7 +9310,7 @@ ${renderBottomNavigation()}
                 <div onclick="navigateTo('gestoreFunzioniSupervisore')" class="dashboard-item">
                     <div class="menu-list-item">
                         <svg fill="currentColor" viewBox="0 0 24 24" style="width: 32px; height: 32px; flex-shrink: 0;"><path d="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1M12,12C13.66,12 15,10.66 15,9C15,7.34 13.66,6 12,6C10.34,6 9,7.34 9,9C9,10.66 10.34,12 12,12M18,20H6V18.6C6,16.6 10,15.5 12,15.5C14,15.5 18,16.6 18,18.6V20Z"/></svg>
-                        <p style="text-align: left; font-size: 1.1rem;">Gestore funzioni supervisore</p>
+                        <p style="text-align: left; font-size: 1.1rem;">Nomina supervisori</p>
                     </div>
                 </div>
                 ` : ''}
@@ -9524,7 +9524,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                                 <option value="custode">Custode</option>
                                 <option value="consigliere">Consigliere</option>
                                 <option value="fornitore">Fornitore</option>
-                                <option value="supervisore">Supervisore</option>
                                 ${userProfile?.tipoUtente === 'adm' ? `<option value="adm">Admin (ADM)</option>` : ''}
                             </select>
                         </div>
@@ -9698,23 +9697,10 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const renderImpostazioniSondaggi = () => {
-            const userRole = userProfile?.tipoUtente;
-
-            // Definiamo le opzioni come oggetti per gestirle più facilmente
-            const optionConsiglieri = { value: 'option1', label: 'Solo i consiglieri' };
-            const optionSupervisoreConsiglieri = { value: 'option2', label: 'Solo Supervisore e Consiglieri' };
-            const optionTutti = { value: 'option3', label: 'Supervisore, Consiglieri e Amministratore' };
-
-            let orderedOptions;
-
-            // Controlliamo il ruolo dell'utente per determinare l'ordine
-            if (['supervisore', 'adm'].includes(userRole)) {
-                // Ordine speciale per supervisore e adm: DAL PIÙ AL MENO RISTRETTO
-                orderedOptions = [optionConsiglieri, optionSupervisoreConsiglieri, optionTutti];
-            } else {
-                // Ordine di default per tutti gli altri ruoli
-                orderedOptions = [optionConsiglieri, optionSupervisoreConsiglieri, optionTutti];
-            }
+            const orderedOptions = [
+                { value: 'option1', label: 'Solo i consiglieri' },
+                { value: 'option3', label: 'Consiglieri e amministratore' }
+            ];
 
             // Generiamo l'HTML delle opzioni basandoci sull'array ordinato
             const optionsHtml = orderedOptions.map(option => `
@@ -9976,12 +9962,12 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const renderGestoreFunzioniSupervisore = () => `
-            ${renderHeader('Gestore funzioni supervisore')}
+            ${renderHeader('Nomina supervisori')}
             <main>
                 <div class="card">
-                    <h3 class="card-title">Abilita funzioni supervisore</h3>
+                    <h3 class="card-title">Nomina supervisori</h3>
                     <p class="form-label" style="margin-bottom: 1.5rem; color: var(--secondary-text);">
-                        Seleziona i consiglieri che possono accedere alle "Funzioni supervisore" in questo condominio, senza cambiare il loro ruolo. Sono escluse Abilita servizi, Pulizia dati e la nomina o l'eliminazione di supervisori e amministratori.
+                        Un supervisore è un consigliere che può usare il menu "Funzioni supervisore" in questo condominio. Vota ancora come consigliere. Non può abilitare servizi, pulire i dati in blocco, né nominare o eliminare supervisori e amministratori.
                     </p>
                     <div id="supervisor-permissions-message" class="message-box"></div>
                     <form id="supervisor-permissions-form">
@@ -10003,15 +9989,12 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             if (!listContainer || !form) return;
 
             try {
-                // MODIFICA: La query ora cerca utenti che sono 'amministratore', 'consigliere', 'adm' o 'supervisore'.
-                const allUsersSnapshot = await getDocs(query(usersReadCollection(), where("tipoUtente", "in", ["amministratore", "consigliere", "adm", "supervisore"])));
+                const allUsersSnapshot = await getDocs(query(usersReadCollection(), where("tipoUtente", "==", "consigliere")));
 
                 // Chi ha ancora il permesso dopo un cambio di ruolo: va mostrato, per poterglielo togliere.
                 const withPermission = await getDocs(query(usersReadCollection(), where("canAccessSupervisorFunctions", "==", true)));
                 const seen = new Set(allUsersSnapshot.docs.map(d => d.id));
-                const usersDocs = [...allUsersSnapshot.docs, ...withPermission.docs.filter(d => !seen.has(d.id))]
-                    // L'amministratore lo assegna ai consiglieri: gli altri ruoli di gestione non li vede qui.
-                    .filter(d => userProfile?.tipoUtente === 'adm' || !['amministratore', 'supervisore', 'adm'].includes(d.data().tipoUtente))
+                const usersDocs = [...allUsersSnapshot.docs, ...withPermission.docs.filter(d => !seen.has(d.id) && !['amministratore', 'adm'].includes(d.data().tipoUtente))]
                     .sort((a, b) => {
                         const userA = a.data();
                         const userB = b.data();
@@ -10031,7 +10014,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 };
 
                 if (usersSnapshot.empty) {
-                    listContainer.innerHTML = '<div class="card empty-state"><p>Nessun utente a cui assegnare i permessi.</p></div>';
+                    listContainer.innerHTML = '<div class="card empty-state"><p>Nessun consigliere in questo condominio: prima assegna il ruolo di consigliere da Gestione utenti.</p></div>';
                     return;
                 }
 
@@ -10122,7 +10105,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 { id: 'custode', name: 'Custode' },
                 { id: 'consigliere', name: 'Consigliere' },
                 { id: 'fornitore', name: 'Fornitore' },
-                { id: 'supervisore', name: 'Supervisore' },
             ];
 
             const generateServiceRow = (service) => `
@@ -10769,12 +10751,13 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             try {
                 const docSnap = await getDoc(settingsRef);
                 if (docSnap.exists()) {
-                    const setting = docSnap.data().setting;
+                    // 'option2' (supervisore e consiglieri) oggi equivale ai soli consiglieri
+                    const setting = docSnap.data().setting === 'option3' ? 'option3' : 'option1';
                     const radio = form.querySelector(`input[name="pollAuth"][value="${setting}"]`);
                     if (radio) radio.checked = true;
                 } else {
-                    // Default to option 2 if not set
-                    const radio = form.querySelector('input[name="pollAuth"][value="option2"]');
+                    // Predefinito: solo i consiglieri
+                    const radio = form.querySelector('input[name="pollAuth"][value="option1"]');
                     if (radio) radio.checked = true;
                 }
             } catch (error) {
@@ -12114,7 +12097,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 }
             }, 400);
             const userType = userProfile?.tipoUtente;
-            const hasSupervisorAccess = ['supervisore', 'adm', 'amministratore'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm', 'amministratore'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true;
 
             let content = '';
             switch (currentPage) {
@@ -12135,26 +12118,26 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
                 case 'segnalazioni_ricevute': content = renderSegnalazioniRicevute(); break;
                 case 'solleciti_menu':
-                    if (['supervisore', 'adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userProfile?.tipoUtente)) content = renderSollecitiMenu();
+                    if (['adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userProfile?.tipoUtente)) content = renderSollecitiMenu();
                     else navigateTo('dashboard');
                     break;
                 case 'solleciti_inviati':
-                    if (['supervisore', 'adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userProfile?.tipoUtente)) content = renderSollecitiInviati();
+                    if (['adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userProfile?.tipoUtente)) content = renderSollecitiInviati();
                     else navigateTo('dashboard');
                     break;
                 case 'solleciti_ricevuti':
-                    if (['supervisore', 'adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userProfile?.tipoUtente)) content = renderSollecitiRicevuti();
+                    if (['adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userProfile?.tipoUtente)) content = renderSollecitiRicevuti();
                     else navigateTo('dashboard');
                     break;
                 case 'segnalazioni_utente': content = renderSegnalazioniUtente(); break;
                 case 'profilo': content = renderProfilo(); break;
                 case 'infoUtili': content = renderInfoUtili(); break;
                 case 'numeriUtiliImportati':
-                    if (['supervisore', 'adm'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true) content = renderNumeriUtiliImportati();
+                    if (['adm'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true) content = renderNumeriUtiliImportati();
                     else navigateTo('dashboard');
                     break;
                 case 'numeriUtiliManuali':
-                    if (['supervisore', 'adm'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true) content = renderNumeriUtiliManuali();
+                    if (['adm'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true) content = renderNumeriUtiliManuali();
                     else navigateTo('dashboard');
                     break;
                 case 'numeriUtiliRubrica': content = renderNumeriUtiliRubrica(); break;
@@ -12240,7 +12223,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     content = renderElencoCondomini();
                     break;
                 case 'impostazioniSondaggi':
-                    if (['supervisore', 'adm'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true) content = renderImpostazioniSondaggi();
+                    if (['adm'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true) content = renderImpostazioniSondaggi();
                     else navigateTo('dashboard');
                     break;
                 case 'archivio':
@@ -12290,7 +12273,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     else navigateTo('dashboard');
                     break;
                 case 'statisticheCondomini':
-                    if (['adm', 'amministratore', 'condomino', 'consigliere', 'supervisore'].includes(userProfile?.tipoUtente)) content = renderStatisticheCondomini();
+                    if (['adm', 'amministratore', 'condomino', 'consigliere'].includes(userProfile?.tipoUtente)) content = renderStatisticheCondomini();
                     else navigateTo('dashboard');
                     break;
                 case 'periodiAmministrativi': // NUOVO
@@ -12411,7 +12394,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 case 'infoUtili': /* No handlers needed for the menu page */ break;
                 case 'numeriUtiliImportati':
                 case 'numeriUtiliManuali':
-                    if (['supervisore', 'adm'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true) {
+                    if (['adm'].includes(userType) || userProfile?.canAccessSupervisorFunctions === true) {
                         loadUsefulNumbers();
                         setupInfoUtiliHandlers();
                     }
@@ -13483,7 +13466,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
         // Profili gestionali: sono gli unici autorizzati dalle regole a eliminare le foto altrui.
         const canManageRegistrationPhotos = () =>
-            ['adm', 'amministratore', 'supervisore'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            ['adm', 'amministratore'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
 
         // Una foto senza profilo può appartenere a una registrazione in corso (la foto viene
         // caricata un istante prima del profilo): la si elimina solo se più vecchia di 24 ore.
@@ -13660,7 +13643,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     prioritySelect.disabled = true;
                 } else if (recipient === 'amministratore' && userProfile?.tipoUtente === 'condomino') {
                     updatePriorityOptions(condominoAdminOptions);
-                } else if (['amministratore', 'custode', 'supervisore', 'fornitore'].includes(recipient)) {
+                } else if (['amministratore', 'custode', 'fornitore'].includes(recipient)) {
                     updatePriorityOptions(allOptions);
                 } else {
                     updatePriorityOptions(limitedOptions);
@@ -13848,7 +13831,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     e.preventDefault();
 
                     // Controllo accesso: solo supervisore o adm possono aggiungere contatti
-                    if (!['supervisore', 'adm'].includes(userProfile?.tipoUtente)) {
+                    if (!hasManagementFunctions()) {
                         await customAlert('Non hai i permessi per aggiungere contatti. Solo i ruoli autorizzati possono eseguire questa operazione.');
                         return;
                     }
@@ -13883,7 +13866,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     if (!file) return;
 
                     // Controllo accesso: solo supervisore o adm possono importare file
-                    if (!['supervisore', 'adm'].includes(userProfile?.tipoUtente)) {
+                    if (!hasManagementFunctions()) {
                         await customAlert('Non hai i permessi per importare file. Solo i ruoli autorizzati possono eseguire questa operazione.');
                         fileInput.value = '';
                         return;
@@ -16417,7 +16400,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 personaGiuridicaFields.classList.add('hidden');
                 cercaNominativoContainer.classList.add('hidden');
 
-                if (['condomino', 'consigliere', 'supervisore'].includes(userType)) {
+                if (['condomino', 'consigliere'].includes(userType)) {
                     naturaGiuridicaContainer.classList.remove('hidden');
                     cercaNominativoContainer.classList.remove('hidden');
                     if (natura === 'fisica') {
@@ -16849,7 +16832,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
         const deleteUsefulNumber = async (id) => {
             // Controllo accesso: solo supervisore può eliminare contatti
-            if (!['supervisore', 'adm'].includes(userProfile?.tipoUtente)) {
+            if (!hasManagementFunctions()) {
                 await customAlert('Non hai i permessi per eliminare contatti. Solo i supervisori possono eseguire questa operazione.');
                 return;
             }
@@ -16868,7 +16851,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
         const editUsefulNumber = async (id, currentData) => {
             // Controllo accesso: solo supervisore può modificare contatti
-            if (!['supervisore', 'adm'].includes(userProfile?.tipoUtente)) {
+            if (!hasManagementFunctions()) {
                 await customAlert('Non hai i permessi per modificare contatti. Solo i supervisori possono eseguire questa operazione.');
                 return;
             }
@@ -16922,7 +16905,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
         const deleteMultipleUsefulNumbers = async (ids) => {
             // Controllo accesso: solo supervisore può eliminare contatti
-            if (!['supervisore', 'adm'].includes(userProfile?.tipoUtente)) {
+            if (!hasManagementFunctions()) {
                 await customAlert('Non hai i permessi per eliminare contatti. Solo i supervisori possono eseguire questa operazione.');
                 return;
             }
@@ -17046,7 +17029,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
         const editImportedContact = async (index, currentData) => {
             // Controllo accesso: supervisore, adm o utenti con permessi speciali possono modificare contatti
-            const hasSupervisorAccess = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
             if (!hasSupervisorAccess) {
                 await customAlert('Non hai i permessi per modificare contatti. Solo i supervisori possono eseguire questa operazione.');
                 return;
@@ -17117,7 +17100,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
         const deleteImportedContact = async (index) => {
             // Controllo accesso: supervisore, adm o utenti con permessi speciali possono eliminare contatti
-            const hasSupervisorAccess = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
             if (!hasSupervisorAccess) {
                 await customAlert('Non hai i permessi per eliminare contatti. Solo i supervisori possono eseguire questa operazione.');
                 return;
@@ -17152,7 +17135,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
         const deleteMultipleImportedContacts = async (indices) => {
             // Controllo accesso: supervisore, adm o utenti con permessi speciali possono eliminare contatti
-            const hasSupervisorAccess = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
             if (!hasSupervisorAccess) {
                 await customAlert('Non hai i permessi per eliminare contatti. Solo i supervisori possono eseguire questa operazione.');
                 return;
@@ -17186,7 +17169,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const editImportedScheduleEntry = async (index, currentData) => {
-            const hasSupervisorAccess = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
             if (!hasSupervisorAccess) {
                 await customAlert('Non hai i permessi per modificare questa voce.');
                 return;
@@ -17241,7 +17224,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const deleteImportedScheduleEntry = async (index) => {
-            const hasSupervisorAccess = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
             if (!hasSupervisorAccess) {
                 await customAlert('Non hai i permessi per eliminare questa voce.');
                 return;
@@ -17265,7 +17248,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const editImportedAdminEntry = async (index, currentData) => {
-            const hasSupervisorAccess = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
             if (!hasSupervisorAccess) {
                 await customAlert('Non hai i permessi per modificare questa voce.');
                 return;
@@ -17320,7 +17303,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const deleteImportedAdminEntry = async (index) => {
-            const hasSupervisorAccess = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
             if (!hasSupervisorAccess || !await customConfirm('Sei sicuro di voler eliminare questa voce?')) return;
             try {
                 const q = query(cCol('importedAdminData'), orderBy("uploadedAt", "desc"), limit(1));
@@ -17370,7 +17353,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const renderNumeriUtiliRubrica = () => {
-            const isSupervisore = userProfile?.tipoUtente === 'supervisore';
+            const isSupervisore = isSupervisorMember(userProfile);
             const descriptionText = isSupervisore
                 ? 'Visualizzazione unificata di tutti i contatti, sia quelli importati automaticamente che quelli inseriti manualmente.'
                 : 'Contatti fornitori condominiali - SOLO IN CASO DI EMERGENZA';
@@ -17473,7 +17456,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     const headers = Object.keys(data[0]);
                     const { headers: orderedHeaders, data: orderedData } = reorderColumns(data, headers);
 
-                    const canManage = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+                    const canManage = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
 
                     // Aggiungi header per checkbox e azioni se l'utente può gestire
                     const headerRow = canManage ?
@@ -17539,7 +17522,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         return;
                     }
 
-                    const canManage = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+                    const canManage = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
 
                     // Aggiungi header per checkbox e azioni se l'utente può gestire
                     const headerRow = canManage ?
@@ -17675,7 +17658,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 const scheduleData = snapshot.docs[0].data();
                 if (scheduleData.tableData && scheduleData.tableData.length > 0) {
                     const originalHeaders = Object.keys(scheduleData.tableData[0]);
-                    const canManage = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+                    const canManage = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
 
                     // --- LOGICA DI ORDINAMENTO UNIFICATA E ROBUSTA ---
                     const desiredOrderKeywords = ['nominativo', 'lun - ven', 'sabato', 'ruolo', 'telefono'];
@@ -17732,7 +17715,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const editCustodeScheduleEntry = async (docId, index, currentData) => {
-            const hasSupervisorAccess = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
             if (!hasSupervisorAccess) {
                 await customAlert('Non hai i permessi per modificare gli orari.');
                 return;
@@ -17789,7 +17772,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const deleteCustodeScheduleEntry = async (docId, index) => {
-            const hasSupervisorAccess = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const hasSupervisorAccess = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
             if (!hasSupervisorAccess) {
                 await customAlert('Non hai i permessi per eliminare orari.');
                 return;
@@ -17966,7 +17949,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
                     // Verifica se l'utente può eliminare questa comunicazione
                     // Solo creatori, adm e supervisore possono eliminare
-                    const canDelete = ['adm', 'supervisore'].includes(userProfile?.tipoUtente) ||
+                    const canDelete = userProfile?.tipoUtente === 'adm' || isSupervisorMember(userProfile) ||
                         comm.createdById === currentUser.uid;
 
                     const deleteButtonHtml = canDelete ? `
@@ -17997,7 +17980,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         // Comunicazioni leggibili da chi usa l'app. Chi gestisce le legge tutte; il custode quelle
         // inoltrate a lui; gli altri quelle per tutti o per i propri gruppi. Le regole rifiutano
         // richieste più ampie, quindi si fa una richiesta per gruppo e si uniscono i risultati.
-        const canReadAllCommunications = () => ['adm', 'amministratore', 'supervisore', 'consigliere'].includes(userProfile?.tipoUtente)
+        const canReadAllCommunications = () => ['adm', 'amministratore', 'consigliere'].includes(userProfile?.tipoUtente)
             || userProfile?.canAccessSupervisorFunctions === true;
         const communicationQueries = () => {
             if (canReadAllCommunications()) return [query(cCol('communications'))];
@@ -18035,7 +18018,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
             subscribeCommunications(snapshot => {
                 const userGroups = userProfile.proprieta?.map(p => p.gruppo).filter(Boolean) || [];
-                const canSeeAll = ['adm', 'supervisore', 'amministratore', 'consigliere'].includes(userProfile.tipoUtente);
+                const canSeeAll = ['adm', 'amministratore', 'consigliere'].includes(userProfile.tipoUtente);
 
                 let filteredDocs = snapshot.docs.filter(docSnap => {
                     const comm = docSnap.data();
@@ -18116,16 +18099,16 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 return false;
             }
 
-            // 2. I sondaggi specifici per supervisori e consiglieri non sono legati a un gruppo.
+            // 2. I sondaggi per i soli consiglieri non sono legati a un gruppo.
             if (pollType === 'supervisor-consiglieri') {
-                return ['supervisore', 'consigliere'].includes(userType);
+                return ['consigliere'].includes(userType);
             }
 
-            // 3. I sondaggi per i "condomini" includono anche consiglieri e supervisori in quanto residenti.
+            // 3. I sondaggi per i "condomini" includono anche i consiglieri in quanto residenti.
             // Qui viene applicato il controllo basato sul gruppo.
             if (pollType === 'condomini') {
                 // Verifica se l'utente ha un ruolo di tipo "residente".
-                if (['condomino', 'consigliere', 'supervisore'].includes(userType)) {
+                if (['condomino', 'consigliere'].includes(userType)) {
                     const userGroups = userProfile.proprieta?.map(p => p.gruppo).filter(Boolean) || [];
                     const targetGroup = poll.targetGroup;
 
@@ -18155,26 +18138,22 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 const settingsRef = cDoc('settings', "pollCreationAuthorization");
                 const docSnap = await getDoc(settingsRef);
 
-                let setting = 'option2'; // Default: Solo Supervisore e Consiglieri
+                let setting = 'option1'; // Predefinito: solo i consiglieri
                 if (docSnap.exists()) {
                     setting = docSnap.data().setting;
                 }
 
                 // Determiniamo chi può creare sondaggi in base all'impostazione
                 switch (setting) {
-                    case 'option1': // Solo i consiglieri
+                    case 'option3': // Consiglieri e amministratore
+                        return ['consigliere', 'amministratore'].includes(userType);
+                    default: // Solo i consiglieri (anche il vecchio 'option2', supervisore e consiglieri)
                         return userType === 'consigliere';
-                    case 'option2': // Solo Supervisore e Consiglieri
-                        return ['supervisore', 'consigliere'].includes(userType);
-                    case 'option3': // Supervisore, Consiglieri e Amministratore
-                        return ['supervisore', 'consigliere', 'amministratore'].includes(userType);
-                    default:
-                        return ['supervisore', 'consigliere'].includes(userType);
                 }
             } catch (error) {
                 console.error('Errore nel controllo permessi creazione sondaggi:', error);
-                // In caso di errore, permettiamo solo a supervisore e consiglieri (default)
-                return ['supervisore', 'consigliere'].includes(userType);
+                // In caso di errore, solo i consiglieri (predefinito)
+                return userType === 'consigliere';
             }
         };
 
@@ -18275,8 +18254,8 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         // --- LOGICA DI FILTRAGGIO ESISTENTE PER GLI ALTRI RUOLI ---
                         const pollType = poll.pollType;
 
-                        if (userRole === 'adm' || userRole === 'supervisore') {
-                            // Questi ruoli continuano a vedere tutto
+                        if (userRole === 'adm') {
+                            // L'adm vede tutto
                         } else if (userRole === 'consigliere') {
                             if (pollType !== 'condomini' && pollType !== 'supervisor-consiglieri') {
                                 return false;
@@ -18386,7 +18365,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                             });
                         }
 
-                        const pollTypeLabel = poll.pollType === 'supervisor-consiglieri' ? 'Supervisor e Consiglieri' : 'Condomini';
+                        const pollTypeLabel = poll.pollType === 'supervisor-consiglieri' ? 'Solo i consiglieri' : 'Condomini';
                         // NUOVO: Costruzione del titolo con anno di riferimento (MODIFICATO)
                         let pollHeaderInfo = '';
                         if (poll.pollNumber && poll.administrativeYear) {
@@ -18575,13 +18554,12 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 periodBannerHtml = renderCurrentPeriodBanner();
             }
 
-            const isManager = ["amministratore", "custode", "consigliere", "fornitore", "supervisore", "adm"].includes(userProfile?.tipoUtente);
+            const isManager = ["amministratore", "custode", "consigliere", "fornitore", "adm"].includes(userProfile?.tipoUtente);
             const isCreator = report.createdById === currentUser.uid;
             const isReassigner = report.reassignedBy === currentUser.uid;
             const canManageThisReport = isManager && (
                 report.recipientType === userProfile.tipoUtente ||
                 (report.recipientType === 'consigliere' && userProfile.tipoUtente === 'consigliere') ||
-                userProfile.tipoUtente === 'supervisore' ||
                 userProfile.tipoUtente === 'adm' ||
                 (userProfile.tipoUtente === 'amministratore' && report.forwardedByUserId === currentUser.uid) || // Admin can manage tickets they forwarded
                 (userProfile.tipoUtente === 'custode' && report.originalRecipient === 'custode' && report.forwardedBy) // Custode can manage reports they originally received, even if forwarded
@@ -18607,7 +18585,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         // Pulsante Marca come risolta (con modale specifico per il ruolo di chi ha inoltrato)
                         let resolutionModalFunction = '';
                         switch (userProfile?.tipoUtente) {
-                            case 'supervisore': resolutionModalFunction = `openSupervisorResolutionModal('${escapeJsAttr(reportId)}')`; break;
                             case 'consigliere': resolutionModalFunction = `openConsigliereResolutionModal('${escapeJsAttr(reportId)}')`; break;
                             case 'custode': resolutionModalFunction = `openCustodeResolutionModal('${escapeJsAttr(reportId)}')`; break;
                             case 'amministratore': resolutionModalFunction = `openAdminResolutionModal('${escapeJsAttr(reportId)}')`; break;
@@ -18634,18 +18611,16 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         if (report.status === 'aperta') {
                             // --- MODIFICA SUPERVISORE/CONSIGLIERE: Visibilità condizionale "Prendi in carico" ---
                             // Il pulsante appare per tutti i manager, tranne per il supervisore se il ticket non è suo e per il consigliere.
-                            const isSupervisor = userProfile?.tipoUtente === 'supervisore';
                             const isConsigliere = userProfile?.tipoUtente === 'consigliere';
-                            const isForSupervisor = report.recipientType === 'supervisore';
 
-                            if (!isSupervisor && !isConsigliere && userProfile?.tipoUtente !== 'adm' && userProfile?.tipoUtente !== 'amministratore' && userProfile?.tipoUtente !== 'custode' && userProfile?.tipoUtente !== 'fornitore') {
+                            if (!isConsigliere && userProfile?.tipoUtente !== 'adm' && userProfile?.tipoUtente !== 'amministratore' && userProfile?.tipoUtente !== 'custode' && userProfile?.tipoUtente !== 'fornitore') {
                                 primaryActionButtonsHtml += `<button onclick="updateReportStatus('${escapeJsAttr(reportId)}', 'in-corso')" class="btn btn-primary">Prendi in carico</button>`;
                             }
                             // --- FINE MODIFICA ---
                         }
                         if (report.status === 'aperta' || report.status === 'in-corso') {
                             // --- MODIFICA SUPERVISORE/CONSIGLIERE INIZIO: Azione "Risolta" personalizzata ---
-                        } else if (!['amministratore', 'adm', 'custode', 'supervisore'].includes(userProfile?.tipoUtente)) {
+                        } else if (!['amministratore', 'adm', 'custode'].includes(userProfile?.tipoUtente)) {
                             // --- MODIFICA SUPERVISORE/CONSIGLIERE FINE ---
                         }
                         if (userProfile?.tipoUtente === 'adm' || userProfile?.tipoUtente === 'amministratore') {
@@ -18700,28 +18675,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                                         primaryActionButtonsHtml += `<button onclick="updateReportStatus('${escapeJsAttr(reportId)}', 'chiusa', '${closeText}')" class="btn btn-primary">Chiudi segnalazione</button>`;
                                     }
                                 }
-                            }
-                        }
-
-                        if (userProfile?.tipoUtente === 'supervisore') {
-                            // Supervisor has a specific button order and capabilities
-                            if (report.status === 'aperta' || report.status === 'in-corso') {
-                                // 1. Update (Aggiorna)
-                                if (currentPage === 'segnalazioni_ricevute') {
-                                    primaryActionButtonsHtml += `<button onclick="openReportUpdateModal('${escapeJsAttr(reportId)}')" class="btn btn-secondary">Aggiorna</button>`;
-                                } else if (currentPage !== 'segnalazioni_utente') {
-                                    primaryActionButtonsHtml += `<button onclick="openReportUpdateModal('${escapeJsAttr(reportId)}')" class="btn btn-secondary">Commento da Supervisor</button>`;
-                                }
-                                // 2. Mark as Resolved (Marca come risolta)
-                                primaryActionButtonsHtml += `<button onclick="openSupervisorResolutionModal('${escapeJsAttr(reportId)}')" class="btn" style="background-color: var(--danger); color: white;">Marca come risolta</button>`;
-                            }
-                            if (report.status === 'aperta') {
-                                // 3. Take Charge (Prendi in carico) - only if the report is for the supervisor
-                                if (report.recipientType === 'supervisore') {
-                                    primaryActionButtonsHtml += `<button onclick="updateReportStatus('${escapeJsAttr(reportId)}', 'in-corso')" class="btn btn-primary">Prendi in carico</button>`;
-                                }
-                                // 4. Not Taken in Charge (Non presa in carico)
-                                primaryActionButtonsHtml += `<button onclick="openNonPresaInCaricoModal('${escapeJsAttr(reportId)}')" class="btn btn-secondary" style="background-color: var(--warning); color: var(--bg-color);">Non presa in carico</button>`;
                             }
                         }
 
@@ -18818,7 +18771,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
                             let resolutionModalFunction = '';
                             switch (userProfile?.tipoUtente) {
-                                case 'supervisore': resolutionModalFunction = `openSupervisorResolutionModal('${escapeJsAttr(reportId)}')`; break;
                                 case 'consigliere': resolutionModalFunction = `openConsigliereResolutionModal('${escapeJsAttr(reportId)}')`; break;
                                 case 'custode': resolutionModalFunction = `openCustodeResolutionModal('${escapeJsAttr(reportId)}')`; break;
                                 case 'fornitore': resolutionModalFunction = `openFornitoreResolutionModal('${escapeJsAttr(reportId)}')`; break;
@@ -18840,7 +18792,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                                 primaryActionButtonsHtml += `<button onclick="openReportUpdateModal('${escapeJsAttr(reportId)}')" class="btn btn-secondary">Aggiorna</button>`;
                                 let resolutionModalFunction = '';
                                 switch (userProfile?.tipoUtente) {
-                                    case 'supervisore': resolutionModalFunction = `openSupervisorResolutionModal('${escapeJsAttr(reportId)}')`; break;
                                     case 'consigliere': resolutionModalFunction = `openConsigliereResolutionModal('${escapeJsAttr(reportId)}')`; break;
                                     case 'custode': resolutionModalFunction = `openCustodeResolutionModal('${escapeJsAttr(reportId)}')`; break;
                                     case 'fornitore': resolutionModalFunction = `openFornitoreResolutionModal('${escapeJsAttr(reportId)}')`; break;
@@ -19030,7 +18981,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             let reportsQuery;
 
             // RUOLI "MANAGER" (Amministratore, Supervisore, ADM, Fornitore): Vedono tutte le segnalazioni per una data categoria.
-            if (['amministratore', 'supervisore', 'adm', 'consigliere', 'fornitore'].includes(userRole)) {
+            if (['amministratore', 'adm', 'consigliere', 'fornitore'].includes(userRole)) {
                 // Query semplice: filtra solo per destinatario e ordina. Funziona senza indici custom.
                 reportsQuery = query(
                     cCol('reports'),
@@ -19236,7 +19187,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             const isFornitore = userProfile?.tipoUtente === 'fornitore';
 
             // Contatori e Filtri per amministratore, custode e fornitore
-            const shouldShowControls = isAdmin || isCustode || isFornitore || userProfile?.tipoUtente === 'condomino' || userProfile?.tipoUtente === 'consigliere' || userProfile?.tipoUtente === 'supervisore' || userProfile?.tipoUtente === 'adm';
+            const shouldShowControls = isAdmin || isCustode || isFornitore || userProfile?.tipoUtente === 'condomino' || userProfile?.tipoUtente === 'consigliere' || userProfile?.tipoUtente === 'adm';
             const adminControlsHtml = shouldShowControls ? `
         <div id="ticket-counters" class="grid grid-cols-3 gap-2" style="margin-bottom: 1rem;">
             <div class="card" style="padding: 0.75rem; text-align: center;"><div class="page-title" style="font-size: 1.5rem; color: var(--danger);">0</div><div class="page-subtitle" style="text-transform: none;">Richieste aperte n.0</div></div>
@@ -19308,7 +19259,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             const isAdmin = userRole === 'amministratore';
             const isCustode = userRole === 'custode';
             const isFornitore = userRole === 'fornitore';
-            const shouldShowControls = isAdmin || isCustode || isFornitore || userProfile?.tipoUtente === 'condomino' || userProfile?.tipoUtente === 'consigliere' || userProfile?.tipoUtente === 'supervisore' || userProfile?.tipoUtente === 'adm';
+            const shouldShowControls = isAdmin || isCustode || isFornitore || userProfile?.tipoUtente === 'condomino' || userProfile?.tipoUtente === 'consigliere' || userProfile?.tipoUtente === 'adm';
 
             const mainContainer = document.getElementById('reports-main-container');
             const activeContainer = document.getElementById('reports-active-container');
@@ -19391,10 +19342,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     }
 
                     // Logica esistente per gli altri casi
-                    if (userRole === 'supervisore') {
-                        // Il Supervisore ora vede solo le segnalazioni a lui destinate.
-                        return data.recipientType === 'supervisore';
-                    }
                     // MODIFICA: L'account ADM vede solo le segnalazioni in cui è il destinatario esplicito.
                     if (userRole === 'adm') {
                         return data.recipientType === 'adm';
@@ -19628,9 +19575,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     }
 
                     // Logica di visibilità basata sul ruolo
-                    if (userRole === 'supervisore') {
-                        return data.recipientType === 'supervisore';
-                    }
                     if (userRole === 'adm') {
                         return data.recipientType === 'adm';
                     }
@@ -19699,7 +19643,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                             <select id="report-recipient-filter" class="form-select">
                                 <option value="all">Tutti i destinatari</option>
                                 ${userProfile?.tipoUtente === 'amministratore' ? `
-                                <option value="supervisore">Supervisore</option>
                                 <option value="condomino">Condomino</option>
                                 <option value="custode">Custode</option>
                                 <option value="consigliere">Consiglieri</option>
@@ -19710,16 +19653,8 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                                 <option value="custode">Custode</option>
                                 <option value="consigliere">Consiglieri</option>
                                 <option value="adm">Sviluppatore</option>
-                                <option value="supervisore">Supervisore</option>
                                 <option value="condomino">Condomino</option>
-                                ` : userProfile?.tipoUtente === 'supervisore' ? `
-                                <option value="amministratore">Amministratore</option>
-                                <option value="custode">Custode</option>
-                                <option value="consigliere">Consiglieri</option>
-                                <option value="condomino">Condomino</option>
-                                <option value="adm">Sviluppatore</option>
                                 ` : userProfile?.tipoUtente === 'adm' ? `
-                                <option value="supervisore">Supervisore</option>
                                 <option value="amministratore">Amministratore</option>
                                 <option value="condomino">Condomino</option>
                                 <option value="custode">Custode</option>
@@ -20167,12 +20102,12 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 availableGroups = []; // Assicura che sia un array vuoto in caso di errore
             }
 
-            let allRoles = ["condomino", "amministratore", "custode", "consigliere", "fornitore", "supervisore"];
+            let allRoles = ["condomino", "amministratore", "custode", "consigliere", "fornitore"];
             if (userProfile?.tipoUtente === 'adm') {
                 allRoles.push("adm");
             }
             // Ruolo che chi modifica non può togliere: resta l'unica scelta, il resto dei dati si modifica.
-            allRoles = canAssignRole(user.tipoUtente) ? allRoles.filter(canAssignRole) : [user.tipoUtente];
+            allRoles = canManageMember(user) ? allRoles.filter(canAssignRole) : [user.tipoUtente];
             const rolesOptions = allRoles.map(role => {
                 const capitalizedRole = role === 'adm'
                     ? 'Admin (ADM)'
@@ -20188,7 +20123,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 officialNom = window.getOfficialImportNominativo(user, user);
             } catch (e) { }
 
-            const isSupervisor = ['supervisore', 'adm'].includes(userProfile?.tipoUtente);
+            const isSupervisor = hasManagementFunctions();
             const propertiesHtml = (user.proprieta || []).map((prop, index) => {
                 const groupOptionsHtml = availableGroups.map(group =>
                     `<option value="${escapeHtml(group.name)}" data-start="${escapeHtml(group.startPlan)}" data-end="${escapeHtml(group.endPlan)}" ${prop.gruppo === group.name ? 'selected' : ''}>${escapeHtml(group.name)}</option>`
@@ -20278,7 +20213,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         const loadUsers = async () => {
             const container = document.getElementById('user-list-container');
             if (!container) return;
-            if (!['supervisore', 'adm'].includes(userProfile?.tipoUtente) && userProfile?.canAccessSupervisorFunctions !== true) {
+            if (!['adm'].includes(userProfile?.tipoUtente) && userProfile?.canAccessSupervisorFunctions !== true) {
                 container.innerHTML = '<p>Accesso non autorizzato.</p>';
                 return;
             }
@@ -20317,7 +20252,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                                 <div class="list-item-icon" style="margin-top: 0.5rem;"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg></div>
                                 <div class="list-item-content" style="padding-top: 0.5rem;">
                                     <div class="title">${escapeHtml(user.nome)} ${escapeHtml(user.cognome)}</div>
-                                    <div class="subtitle">${escapeHtml(user.email)} - ${escapeHtml(user.tipoUtente)}</div>
+                                    <div class="subtitle">${escapeHtml(user.email)} - ${escapeHtml(user.tipoUtente)}${isSupervisorMember(user) ? ' · supervisore' : ''}</div>
                                     ${officialNom && officialNom !== 'Condòmino' ? `
                                     <div style="font-size: 0.75rem; color: var(--accent-color); font-weight: 700; margin-top: 0.2rem; display: flex; align-items: center; gap: 0.3rem;">
                                         <span>Anagrafica: <strong>${escapeHtml(officialNom)}</strong></span>
@@ -20327,7 +20262,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                                     <button class="user-action-btn" onclick='openUserEditModal(${userObjectString})' title="Modifica utente">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                     </button>
-                                    ${user.tipoUtente !== 'adm' && canAssignRole(user.tipoUtente) ? `
+                                    ${user.tipoUtente !== 'adm' && canManageMember(user) ? `
                                     <button class="user-action-btn" onclick="deleteUser('${escapeJsAttr(userId)}', '${escapeJsAttr(user.nome + ' ' + user.cognome)}')" title="Elimina utente">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                                     </button>
@@ -20475,7 +20410,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         const loadUsefulNumbers = () => {
             const manualTableBody = document.getElementById('useful-numbers-table-body');
             const importedTableContainer = document.getElementById('imported-numbers-table-container');
-            const canManage = ['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
+            const canManage = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
 
             if (manualTableBody) {
                 const qManual = query(cCol('usefulNumbers'), orderBy("createdAt", "desc"));
@@ -21047,35 +20982,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             hideModal();
         };
 
-        const openSupervisorResolutionModal = (reportId) => {
-            const modalContent = `
-                <form id="supervisor-resolution-form" class="space-y-4" onsubmit="handleSupervisorResolution(event, '${escapeJsAttr(reportId)}')">
-                    <p class="form-label" style="color:var(--secondary-text);">Per marcare la segnalazione come risolta, è obbligatorio inserire una motivazione.</p>
-                    <div>
-                        <label for="resolution-text-supervisor" class="form-label">Motivazione della risoluzione</label>
-                        <textarea id="resolution-text-supervisor" rows="4" required class="form-textarea" placeholder="Descrivi come è stato risolto il problema..."></textarea>
-                    </div>
-                    <div class="flex justify-end gap-4 pt-2">
-                        <button type="button" class="btn btn-secondary" onclick="hideModal()">Annulla</button>
-                        <button type="submit" class="btn btn-primary">Conferma</button>
-                    </div>
-                </form>
-            `;
-            showModal('Motivazione della risoluzione', modalContent);
-        };
-
-        const handleSupervisorResolution = async (event, reportId) => {
-            event.preventDefault();
-            const justification = document.getElementById('resolution-text-supervisor').value.trim();
-            if (!justification) {
-                await customAlert('Per favore, fornisci una motivazione.');
-                return;
-            }
-            const updateText = `Segnalazione risolta dal Supervisore. Motivazione: "${justification}"`;
-            await updateReportStatus(reportId, 'risolta', updateText);
-            hideModal();
-        };
-
         const openConsigliereResolutionModal = (reportId) => {
             const modalContent = `
                 <form id="consigliere-resolution-form" class="space-y-4" onsubmit="handleConsigliereResolution(event, '${escapeJsAttr(reportId)}')">
@@ -21420,7 +21326,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         <option value="consigliere">Consigliere</option>
         <option value="custode">Custode</option>
         <option value="fornitore">Fornitore</option>
-        <option value="supervisore">Supervisore</option>
     `;
             } else if (userProfile?.tipoUtente === 'amministratore') {
                 // Expanded, sorted list for Amministratore
@@ -21429,16 +21334,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         <option value="consigliere">Consigliere</option>
         <option value="custode">Custode</option>
         <option value="fornitore">Fornitore</option>
-        <option value="supervisore">Supervisore</option>
-        <option value="adm">Sviluppatore</option>
-    `;
-            } else if (userProfile?.tipoUtente === 'supervisore') {
-                // Expanded, sorted list for Supervisore
-                reassignOptionsHtml = `
-        <option value="amministratore">Amministratore</option>
-        <option value="condomino">Condomino</option>
-        <option value="consigliere">Consigliere</option>
-        <option value="custode">Custode</option>
         <option value="adm">Sviluppatore</option>
     `;
             } else if (userProfile?.tipoUtente === 'consigliere') {
@@ -21448,7 +21343,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         <option value="condomino">Condomino</option>
         <option value="consigliere">Consigliere</option>
         <option value="custode">Custode</option>
-        <option value="supervisore">Supervisore</option>
         <option value="adm">Sviluppatore</option>
     `;
             } else if (userProfile?.tipoUtente === 'custode') {
@@ -21674,7 +21568,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
                 const userTypeDisplayName = {
                     'amministratore': 'amministratore',
-                    'supervisore': 'supervisore',
                     'adm': 'adm',
                     'consigliere': 'consigliere',
                     'custode': 'custode',
@@ -22337,7 +22230,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     if (!(comm.createdAt?.toMillis?.() > lastSeen)) return false;
                     const userRole = userProfile?.tipoUtente;
                     const userGroups = userProfile.proprieta?.map(p => p.gruppo).filter(Boolean) || [];
-                    const canSeeAll = ['adm', 'supervisore', 'amministratore', 'consigliere'].includes(userRole);
+                    const canSeeAll = ['adm', 'amministratore', 'consigliere'].includes(userRole);
 
                     // Logica specifica per il Custode: riceve notifica solo se forwardToCustode è true
                     if (userRole === 'custode') {
@@ -22374,7 +22267,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const checkForNewReports = () => {
-            if (!currentUser || !["amministratore", "custode", "consigliere", "fornitore", "supervisore", "adm", "condomino"].includes(userProfile?.tipoUtente)) return;
+            if (!currentUser || !["amministratore", "custode", "consigliere", "fornitore", "adm", "condomino"].includes(userProfile?.tipoUtente)) return;
             reportsListener && reportsListener();
 
             let lastSeen = parseInt(localStorage.getItem(`lastSeenReport_${currentUser.uid}`), 10);
@@ -22397,7 +22290,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     // Quindi questo controllo viene spostato più avanti.
                     // if (data.createdById === currentUser.uid) return false;
                     if (data.specificRecipientId) return data.specificRecipientId === currentUser.uid;
-                    if (userRole === 'supervisore') return data.recipientType === 'supervisore';
                     if (userRole === 'adm') return data.recipientType === 'adm';
                     if (userRole === 'amministratore') {
                         if (userProfile?.canAccessSupervisorFunctions === true) {
@@ -22513,7 +22405,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const checkForNewSolleciti = () => {
-            if (!currentUser || !['supervisore', 'adm', 'amministratore', 'consigliere', 'custode', 'fornitore', 'condomino'].includes(userProfile?.tipoUtente)) return;
+            if (!currentUser || !['adm', 'amministratore', 'consigliere', 'custode', 'fornitore', 'condomino'].includes(userProfile?.tipoUtente)) return;
             sollecitisListener && sollecitisListener();
 
             let lastSeen = parseInt(localStorage.getItem(`lastSeenSolleciti_${currentUser.uid}`), 10);
@@ -22550,9 +22442,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                             return data.recipientType === 'amministratore' || data.recipientType === 'supervisore';
                         }
                         return data.recipientType === 'amministratore';
-                    }
-                    if (userRole === 'supervisore') {
-                        return data.recipientType === 'supervisore';
                     }
                     if (userRole === 'consigliere') {
                         if (userProfile?.canAccessSupervisorFunctions === true) {
@@ -35215,7 +35104,7 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
 
             // ESCLUSIVAMENTE per gli account partecipanti/votanti (condomino, consigliere, supervisore)
             const userRole = userProfile?.tipoUtente;
-            if (!['condomino', 'consigliere', 'supervisore'].includes(userRole)) return;
+            if (!['condomino', 'consigliere'].includes(userRole)) return;
 
             const q = query(cCol('assemblies'), where("status", "==", "in_corso"));
 
@@ -44378,8 +44267,6 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
         window.handleAdmResolution = handleAdmResolution;
         window.openAdminResolutionModal = openAdminResolutionModal;
         window.handleAdminResolution = handleAdminResolution;
-        window.openSupervisorResolutionModal = openSupervisorResolutionModal;
-        window.handleSupervisorResolution = handleSupervisorResolution;
         window.openConsigliereResolutionModal = openConsigliereResolutionModal;
         window.handleConsigliereResolution = handleConsigliereResolution;
         window.openCondominoResolutionModal = openCondominoResolutionModal;
@@ -44396,7 +44283,7 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                         <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2V7h2v4z"/>
                     </svg>
                     <p style="color: var(--secondary-text); margin-bottom: 1.5rem; line-height: 1.6; text-align: center;">
-    Stai per accedere a un'area con funzionalità avanzate normalmente riservate al Supervisore. 
+    Stai per accedere alle funzioni riservate ai supervisori: modificano i dati del condominio.
 </p>
 <p style="color: var(--secondary-text); margin-bottom: 1.5rem; line-height: 1.6; text-align: center;">
     <strong>Procedi con cautela</strong>
@@ -44890,8 +44777,6 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                         let isRelevant = false;
                         if (report.specificRecipientId) {
                             isRelevant = report.specificRecipientId === currentUser.uid;
-                        } else if (userRole === 'supervisore') {
-                            isRelevant = report.recipientType === 'supervisore';
                         } else if (userRole === 'adm') {
                             isRelevant = report.recipientType === 'adm';
                         } else if (userRole === 'amministratore') {
@@ -45022,7 +44907,7 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                 // Listener per utenti in attesa di approvazione
                 checkPendingUsersAndNotify();
                 // Profili gestionali: riallinea l'indice pubblico delle unità registrate
-                if (['adm', 'amministratore', 'supervisore'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true) {
+                if (['adm', 'amministratore'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true) {
                     syncRegisteredUnitsIndex();
                     // Rete di sicurezza: elimina le foto di registrazione dei condomini già convalidati
                     cleanupAllValidatedRegistrationPhotos().catch(() => { });
