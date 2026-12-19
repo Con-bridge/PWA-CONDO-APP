@@ -3801,6 +3801,17 @@
             showModal(policyTitle, policyHtml, true);
         };
 
+        // Condominio mai configurato: tutto acceso per tutti.
+        const DEFAULT_SERVICE_PERMISSIONS = {
+            'all_services': { enabled: true, allowedRoles: ['tutti'] },
+            'bacheca': { enabled: true, allowedRoles: ['tutti'] },
+            'segnalazioni': { enabled: true, allowedRoles: ['tutti'] },
+            'sondaggi': { enabled: true, allowedRoles: ['tutti'] },
+            'numeri_utili': { enabled: true, allowedRoles: ['tutti'] },
+            'report': { enabled: true, allowedRoles: ['tutti'] },
+            'archivio': { enabled: true, allowedRoles: ['tutti'] },
+            'assemblee': { enabled: true, allowedRoles: ['condomino', 'amministratore', 'consigliere', 'supervisore', 'adm'] }
+        };
         // aggiorna: true rilegge le abilitazioni senza perdere quelle note se la rete manca.
         const loadServicePermissions = async ({ aggiorna = false } = {}) => {
             try {
@@ -3810,16 +3821,7 @@
                     servicePermissions = docSnap.data();
                 } else {
                     // Default permissions if not set (all enabled for everyone)
-                    servicePermissions = {
-                        'all_services': { enabled: true, allowedRoles: ['tutti'] },
-                        'bacheca': { enabled: true, allowedRoles: ['tutti'] },
-                        'segnalazioni': { enabled: true, allowedRoles: ['tutti'] },
-                        'sondaggi': { enabled: true, allowedRoles: ['tutti'] },
-                        'numeri_utili': { enabled: true, allowedRoles: ['tutti'] },
-                        'report': { enabled: true, allowedRoles: ['tutti'] },
-                        'archivio': { enabled: true, allowedRoles: ['tutti'] },
-                        'assemblee': { enabled: true, allowedRoles: ['condomino', 'amministratore', 'consigliere', 'supervisore', 'adm'] }
-                    };
+                    servicePermissions = DEFAULT_SERVICE_PERMISSIONS;
                 }
             } catch (error) {
                 console.error("Error loading service permissions:", error);
@@ -3827,9 +3829,14 @@
             }
         };
 
-        // Abilita e disabilita i servizi solo chi ha il RUOLO adm o supervisore (come nelle regole):
-        // il permesso speciale "funzioni supervisore" non basta.
-        const canManageServices = () => ['adm', 'supervisore'].includes(userProfile?.tipoUtente);
+        // Abilita e disabilita i servizi solo l'adm (come nelle regole).
+        const canManageServices = () => userProfile?.tipoUtente === 'adm';
+        // Pulizia dati (eliminazione in blocco): per ruolo, non all'amministratore né con il permesso speciale.
+        const canCleanData = () => ['adm', 'supervisore'].includes(userProfile?.tipoUtente);
+        // Chi può dare o togliere un ruolo (come nelle regole): il supervisore solo l'adm,
+        // l'amministratore solo adm e amministratore, gli altri tutto lo staff.
+        const canAssignRole = (role) => userProfile?.tipoUtente === 'adm'
+            || (role === 'amministratore' ? userProfile?.tipoUtente === 'amministratore' : !['supervisore', 'adm'].includes(role));
         // Un ruolo senza il servizio Segnalazioni non le vedrebbe: non va proposto come destinatario.
         // Lo sviluppatore (adm) non è tra i ruoli disattivabili.
         const canReceiveReports = (role) => {
@@ -4752,7 +4759,8 @@
                                 <option value="consigliere">Consigliere</option>
                                 <option value="custode">Custode</option>
                                 <option value="fornitore">Fornitore</option>
-                                ${['amministratore', 'adm'].includes(userProfile?.tipoUtente) ? '<option value="supervisore">Supervisore</option><option value="amministratore">Amministratore</option>' : ''}
+                                ${canAssignRole('supervisore') ? '<option value="supervisore">Supervisore</option>' : ''}
+                                ${canAssignRole('amministratore') ? '<option value="amministratore">Amministratore</option>' : ''}
                             </select>
                         </div>
                         <p style="color: var(--secondary-text); font-size: 0.8rem; margin: -0.4rem 0 0;">Unità immobiliari e millesimi si assegnano poi da Gestione utenti.</p>
@@ -9339,12 +9347,12 @@ ${renderBottomNavigation()}
 <p style="text-align: left; font-size: 1.1rem;">Convalida condomini</p>
 </div>
 </div>
-<div onclick="navigateTo('puliziaDati')" class="dashboard-item">
+${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-item">
 <div class="menu-list-item">
 <svg fill="currentColor" viewBox="0 0 24 24" style="width: 32px; height: 32px; flex-shrink: 0;"><path d="M15 16h4v2h-4v-2zm0-8h7v2h-7V8zm0 4h6v2h-6v-2zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12V5z"/></svg>
 <p style="text-align: left; font-size: 1.1rem;">Pulizia dati</p>
 </div>
-</div>
+</div>` : ''}
             </div>
         </main>
         ${renderBottomNavigation()}
@@ -10120,10 +10128,15 @@ ${renderBottomNavigation()}
                         <h3 class="section-title">Gestione visibilità servizi</h3>
                         <p class="form-label" style="margin-bottom: 1.5rem; color: var(--secondary-text);">
                             Abilita o disabilita i singoli servizi e definisci quali ruoli di utenti possono visualizzarli.
+                            Stai modificando: <strong>${escapeHtml(activeCondo?.nome || 'condominio attivo')}</strong>.
                         </p>
                         <div id="service-permissions-message" class="message-box"></div>
                         <form id="service-permissions-form">
                             ${services.map(generateServiceRow).join('')}
+                            <label class="flex items-center gap-2 cursor-pointer" style="padding: 0.5rem 0 1rem;">
+                                <input type="checkbox" id="services-all-condos" style="width: 18px; height: 18px; accent-color: var(--accent-color); flex-shrink: 0;">
+                                <span>Applica a tutti i condomini dell'app</span>
+                            </label>
                             <div class="flex justify-end pt-2">
                                 <button type="submit" class="btn btn-primary">Salva</button>
                             </div>
@@ -10599,8 +10612,8 @@ ${renderBottomNavigation()}
 
             try {
                 const docSnap = await getDoc(settingsRef);
-                if (docSnap.exists()) {
-                    const permissions = docSnap.data();
+                {
+                    const permissions = { ...DEFAULT_SERVICE_PERMISSIONS, ...(docSnap.exists() ? docSnap.data() : {}) };
                     for (const serviceId in permissions) {
                         const serviceConfig = permissions[serviceId];
                         const serviceToggle = document.getElementById(`toggle-${serviceId}`);
@@ -10612,7 +10625,7 @@ ${renderBottomNavigation()}
                         const roleCheckboxes = document.querySelectorAll(`.role-checkbox[data-service="${serviceId}"]`);
                         roleCheckboxes.forEach(cb => {
                             const role = cb.dataset.role;
-                            if (serviceConfig.allowedRoles && serviceConfig.allowedRoles.includes(role)) {
+                            if (serviceConfig.allowedRoles && (serviceConfig.allowedRoles.includes(role) || serviceConfig.allowedRoles.includes('tutti'))) {
                                 cb.checked = true;
                             }
                         });
@@ -10659,6 +10672,9 @@ ${renderBottomNavigation()}
                 e.preventDefault();
                 const messageBox = document.getElementById('service-permissions-message');
                 const submitBtn = form.querySelector('button[type="submit"]');
+                const allCondosBox = document.getElementById('services-all-condos');
+                const allCondos = allCondosBox.checked;
+                if (allCondos && !await customConfirm('Le impostazioni di questa pagina sostituiranno quelle di TUTTI i condomini dell\'app. Continuare?')) return;
                 submitBtn.disabled = true;
                 submitBtn.textContent = 'Salvataggio...';
 
@@ -10679,12 +10695,24 @@ ${renderBottomNavigation()}
                 });
 
                 try {
-                    await setDoc(settingsRef, newPermissions);
+                    let saved = 1;
+                    if (allCondos) {
+                        const condos = (await getDocs(collection(db, 'condomini'))).docs;
+                        for (let i = 0; i < condos.length; i += 400) {
+                            const batch = writeBatch(db);
+                            condos.slice(i, i + 400).forEach(c => batch.set(doc(db, 'condomini', c.id, 'settings', 'servicePermissions'), newPermissions));
+                            await batch.commit();
+                        }
+                        saved = condos.length;
+                        allCondosBox.checked = false;
+                    } else {
+                        await setDoc(settingsRef, newPermissions);
+                    }
                     servicePermissions = newPermissions; // subito valide anche per chi le ha cambiate
-                    await logActivity("service_permissions_updated", currentUser.uid, `${userProfile.nome} ${userProfile.cognome}`);
+                    await logActivity("service_permissions_updated", currentUser.uid, `${userProfile.nome} ${userProfile.cognome}`, { condomini: saved });
 
                     messageBox.className = 'message-box success';
-                    messageBox.textContent = 'Impostazioni salvate con successo!';
+                    messageBox.textContent = allCondos ? `Impostazioni salvate con successo in ${saved} condomini!` : 'Impostazioni salvate con successo!';
                     messageBox.style.display = 'block';
                     setTimeout(() => { messageBox.style.display = 'none'; }, 3000);
 
@@ -12224,7 +12252,7 @@ ${renderBottomNavigation()}
                     else navigateTo('dashboard');
                     break;
                 case 'puliziaDati':
-                    if (['supervisore', 'adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true) content = renderPuliziaDati();
+                    if (canCleanData()) content = renderPuliziaDati();
                     else navigateTo('dashboard');
                     break;
                 case 'gestioneCategorieSegnalazioni':
@@ -16307,6 +16335,7 @@ ${renderBottomNavigation()}
             // Riferimenti agli elementi del DOM
             const form = document.getElementById('admin-create-user-form');
             const tipoUtenteSelect = document.getElementById('admin-tipo-utente');
+            [...(tipoUtenteSelect?.options || [])].forEach(o => { if (o.value && !canAssignRole(o.value)) o.remove(); });
             const naturaGiuridicaContainer = document.getElementById('natura-giuridica-container');
             const personaFisicaFields = document.getElementById('persona-fisica-fields');
             const personaGiuridicaFields = document.getElementById('persona-giuridica-fields');
@@ -20112,6 +20141,8 @@ ${renderBottomNavigation()}
             if (userProfile?.tipoUtente === 'adm') {
                 allRoles.push("adm");
             }
+            // Ruolo che chi modifica non può togliere: resta l'unica scelta, il resto dei dati si modifica.
+            allRoles = canAssignRole(user.tipoUtente) ? allRoles.filter(canAssignRole) : [user.tipoUtente];
             const rolesOptions = allRoles.map(role => {
                 const capitalizedRole = role === 'adm'
                     ? 'Admin (ADM)'
@@ -20188,7 +20219,7 @@ ${renderBottomNavigation()}
                 </form>
             `;
 
-            showModal(`Modifica utente: ${escapeHtml(user.nome)} ${escapeHtml(user.cognome)}`, modalContent);
+            showModal(`Modifica utente: ${escapeHtml(user.nome)} ${escapeHtml(user.cognome)}`, modalContent, true);
 
             // Add event listeners for dynamic plan selects
             document.querySelectorAll('.property-edit-row .form-select[data-field="gruppo"]').forEach(groupSelect => {
@@ -20266,7 +20297,7 @@ ${renderBottomNavigation()}
                                     <button class="user-action-btn" onclick='openUserEditModal(${userObjectString})' title="Modifica utente">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
                                     </button>
-                                    ${user.tipoUtente !== 'adm' ? `
+                                    ${user.tipoUtente !== 'adm' && canAssignRole(user.tipoUtente) ? `
                                     <button class="user-action-btn" onclick="deleteUser('${escapeJsAttr(userId)}', '${escapeJsAttr(user.nome + ' ' + user.cognome)}')" title="Elimina utente">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
                                     </button>
