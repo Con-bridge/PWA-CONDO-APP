@@ -148,7 +148,6 @@ window.AssembleeModule = {
                     <!-- PULSANTE ESCI -->
                     <div>
                         <button type="button" onclick="navigateTo('assemblea_lista')" class="btn btn-secondary" style="font-size: 0.84rem; padding: 0.55rem 1.2rem; border-radius: 8px; width: 100%; max-width: 260px; margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                             <span>Esci dall'assemblea</span>
                         </button>
                     </div>
@@ -183,16 +182,16 @@ window.AssembleeModule = {
                         <div id="room-admin-tools-collapsible" style="margin-top: 0.75rem;">
                             <div class="grid grid-cols-2 gap-2" style="margin-bottom:0.75rem;">
                                 <button id="btn-toggle-room-scanner" onclick="toggleRoomScanner()" class="btn btn-secondary" style="font-size:0.8rem; padding:0.6rem;">Scanner QR</button>
-                                <button onclick="openManualAttendanceModal()" class="btn btn-secondary" style="font-size:0.8rem; padding:0.6rem;">+ Presenza</button>
+                                <button onclick="openManualAttendanceModal()" class="btn btn-secondary" style="font-size:0.8rem; padding:0.6rem;">Presenza</button>
                             </div>
                             <div class="grid grid-cols-2 gap-2" style="margin-bottom:0.75rem;">
-                                <button onclick="openManualProxyModal()" class="btn btn-secondary" style="font-size:0.8rem; padding:0.6rem;">+ Delega cartacea</button>
+                                <button onclick="openManualProxyModal()" class="btn btn-secondary" style="font-size:0.8rem; padding:0.6rem;">Delega cartacea</button>
                                 <button id="btn-room-start" onclick="startLiveAssemblySession()" class="btn" style="background-color: #10B981; color: white; font-weight: 800; font-size:0.8rem; padding:0.6rem; display:flex; align-items:center; justify-content:center; gap:0.4rem;">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Inizia
+                                     Inizia
                                 </button>
                             </div>
                             <button onclick="exportAssemblyResults(sessionStorage.getItem('activeLiveAssemblyId'))" class="btn" style="width:100%; font-size:0.85rem; font-weight:700; padding:0.65rem 1rem; display:flex; align-items:center; justify-content:center; gap:0.5rem; margin-bottom:1rem; background:linear-gradient(135deg, #2563EB, #1D4ED8); color:white; border:none; border-radius:8px; box-shadow:0 4px 12px rgba(37, 99, 235, 0.35); cursor:pointer;">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Esporta registro assemblea
+                                 Esporta registro assemblea
                             </button>
 
                             <!-- FOTOCAMERA SCANNER DENTRO LA STANZA -->
@@ -215,7 +214,7 @@ window.AssembleeModule = {
                                         <em>Premi la <strong>X</strong> o il tasto <strong>"Scanner QR"</strong> per chiudere la fotocamera.</em>
                                     </p>
                                     <button type="button" onclick="toggleRoomScanner()" class="btn btn-secondary" style="font-size: 0.78rem; padding: 0.35rem 0.85rem; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.2rem;">
-                                        <span style="display:inline-flex; align-items:center; gap:0.35rem;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="theme-icon"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> Chiudi fotocamera</span>
+                                        <span style="display:inline-flex; align-items:center; gap:0.35rem;"> Chiudi fotocamera</span>
                                     </button>
                                 </div>
 
@@ -267,7 +266,6 @@ window.AssembleeModule = {
                             <div style="display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.15rem;">
                                 <span id="room-president-mode-badge" class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.74rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 99px; white-space: nowrap; display: inline-block;">-</span>
                                 <button type="button" id="room-president-details-btn" onclick="showPresidentElectionResultsModal()" class="btn hidden" style="font-size: 0.74rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 99px; display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid rgba(37, 99, 235, 0.45); color: #60A5FA; background: rgba(37, 99, 235, 0.12); cursor: pointer; transition: all 0.15s ease;" title="Visualizza esiti e dettaglio voti">
-                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="theme-icon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                                     <span>Dettagli voti</span>
                                 </button>
                             </div>
@@ -354,7 +352,7 @@ window.AssembleeModule = {
                             <div id="room-attendees-list">
                                 <p style="color: var(--secondary-text); font-size: 0.85rem;">Caricamento presenti...</p>
                             </div>
-                            <p id="room-attendees-no-results" class="hidden" style="color: var(--secondary-text); font-size: 0.85rem; text-align: center; padding: 0.6rem 0; margin: 0;">Nessun condòmino presente trovato con i criteri di ricerca.</p>
+                            <p id="room-attendees-no-results" class="hidden" style="color: var(--secondary-text); font-size: 0.85rem; text-align: center; padding: 0.6rem 0; margin: 0;">Nessun condòmino trovato.</p>
                         </div>
                     </div>
 
