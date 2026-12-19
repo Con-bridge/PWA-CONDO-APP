@@ -2508,96 +2508,6 @@
             flex-shrink: 0;
         }
 
-        /* --- Stili per Upload Foto Profilo Registrazione --- */
-        .profile-photo-upload-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 1rem;
-            padding: 1.5rem;
-            background: var(--surface-color-light);
-            border-radius: var(--radius-md);
-            margin-bottom: 1rem;
-        }
-
-        .profile-photo-preview {
-            width: 120px;
-            height: 120px;
-            border-radius: 50%;
-            border: 3px dashed var(--secondary-text);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            cursor: pointer;
-            transition: border-color 0.2s, transform 0.2s;
-            background: var(--bg-color);
-        }
-
-        .profile-photo-preview:hover {
-            border-color: var(--accent-color);
-            transform: scale(1.02);
-        }
-
-        .profile-photo-preview.has-photo {
-            border-style: solid;
-            border-color: var(--accent-color);
-        }
-
-        .profile-photo-preview.error {
-            border-color: var(--danger);
-        }
-
-        .profile-photo-preview img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        .profile-photo-preview svg {
-            width: 48px;
-            height: 48px;
-            color: var(--secondary-text);
-        }
-
-        .profile-photo-actions {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 0.5rem;
-            width: 100%;
-        }
-
-        .profile-photo-actions .btn {
-            flex: 1 1 140px;
-            max-width: 220px;
-        }
-
-        .profile-photo-actions .btn-secondary {
-            background-color: var(--bg-color);
-        }
-
-        .profile-photo-info {
-            text-align: center;
-            max-width: 280px;
-        }
-
-        .profile-photo-info p {
-            font-size: 0.85rem;
-            color: var(--secondary-text);
-            line-height: 1.4;
-        }
-
-        .profile-photo-info .photo-notice {
-            font-size: 0.75rem;
-            color: var(--warning);
-            margin-top: 0.5rem;
-            padding: 0.5rem;
-            background: rgba(255, 193, 7, 0.1);
-            border-radius: var(--radius-sm);
-            text-align: center;
-        }
-
         /* --- Fullscreen Image Viewer --- */
         .fullscreen-image-overlay {
             position: fixed;
@@ -2909,7 +2819,7 @@
 
     <script type="module">
         import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, updateEmail, verifyBeforeUpdateEmail, reauthenticateWithCredential, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, updateEmail, verifyBeforeUpdateEmail, reauthenticateWithCredential, EmailAuthProvider, sendEmailVerification, RecaptchaVerifier, linkWithPhoneNumber, unlink, deleteUser as deleteAuthUser } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
         import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js';
         import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check.js';
         import { initializeFirestore, collectionGroup, persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence, doc, setDoc, getDoc, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, updateDoc, where, getDocs, deleteDoc, runTransaction, arrayUnion, writeBatch, startAfter, Timestamp, GeoPoint, Bytes, DocumentReference, FieldValue } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
@@ -2988,6 +2898,15 @@
             'auth/user-token-expired': 'La sessione è scaduta. Accedi di nuovo.',
             'auth/invalid-user-token': 'La sessione è scaduta. Accedi di nuovo.',
             'auth/quota-exceeded': 'Il servizio è momentaneamente sovraccarico. Riprova più tardi.',
+            // Codice via SMS
+            'auth/invalid-verification-code': 'Il codice non è corretto. Controllalo e riprova.',
+            'auth/missing-verification-code': 'Scrivi il codice ricevuto via SMS.',
+            'auth/code-expired': 'Il codice è scaduto. Fattene inviare uno nuovo.',
+            'auth/session-expired': 'Il codice è scaduto. Fattene inviare uno nuovo.',
+            'auth/invalid-phone-number': 'Il numero di cellulare non è valido.',
+            'auth/credential-already-in-use': 'Questo numero è legato a un\'altra registrazione non completata. Contatta l\'amministrazione.',
+            'auth/captcha-check-failed': 'Il controllo di sicurezza non è riuscito. Ricarica la pagina e riprova.',
+            'auth/billing-not-enabled': 'L\'invio degli SMS non è attivo. Contatta l\'assistenza.',
             // Dati e salvataggi (Firestore)
             'permission-denied': 'Non hai i permessi per questa operazione. Se pensi sia un errore, contatta l\'amministrazione.',
             'unauthenticated': 'La sessione è scaduta. Accedi di nuovo.',
@@ -3495,8 +3414,8 @@
         let selectedCommunicationFiles = []; // Array per i file della comunicazione
         let currentAdministrativePeriod = null; // NUOVO: Oggetto per il periodo amministrativo corrente
         let custodianPermissions = null; // NUOVO: Oggetto per i permessi del custode
-        let selectedProfilePhoto = null; // File della foto profilo per la registrazione
         let isRegistrationInProgress = false; // Evita il rendering dell'app mentre il profilo viene creato
+        let keepRegistrationForm = false; // Registrazione interrotta: il modulo compilato resta sullo schermo
 
         // Stato per la registrazione, reso globale a livello di modulo per un reset corretto
         let groupedProperties = {};
@@ -3758,13 +3677,13 @@
                                 <strong>Dati tecnici e di utilizzo:</strong> informazioni sulle tue interazioni con l'app (log delle attività per finalità di sicurezza e miglioramento del servizio).
                             </li>
                             <li style="margin-bottom: 0.5rem;">
-                                <strong>Foto profilo temporanea (solo per la registrazione):</strong> al momento della registrazione, ti viene richiesta una foto per verificare la tua identità. 
+                                <strong>Verifica del numero di telefono (solo per la registrazione):</strong> al momento della registrazione ti inviamo un SMS con un codice, per verificare che il numero indicato sia tuo.
                                 <br>
                                 <em style="font-size: 0.9em; display: block; margin-top: 0.5rem; padding: 0.5rem; background: rgba(241, 196, 15, 0.1); border-radius: 4px;">
-                                    <strong>Finalità:</strong> esclusivamente verifica dell'identità durante il processo di approvazione.<br>
-                                    <strong>Accesso:</strong> solo gli amministratori autorizzati all'approvazione degli account.<br>
-                                    <strong>Conservazione:</strong> fino alla conferma dell'account.<br>
-                                    <strong>Cancellazione:</strong> la foto viene <strong>eliminata automaticamente e in modo permanente</strong> sia dal nostro archivio che dal database immediatamente dopo l'approvazione dell'account. Non ne viene conservata alcuna copia.
+                                    <strong>Finalità:</strong> esclusivamente verifica del numero e prevenzione delle registrazioni false.<br>
+                                    <strong>Come avviene:</strong> il numero viene trasmesso a Google (Firebase Authentication), che invia l'SMS e protegge la richiesta con reCAPTCHA. Google può conservare il numero per prevenire spam e abusi.<br>
+                                    <strong>Accesso:</strong> il numero e l'esito della verifica sono visibili agli amministratori autorizzati all'approvazione degli account.<br>
+                                    <strong>Conservazione:</strong> insieme agli altri dati del tuo account, fino alla sua eliminazione.
                                 </em>
                             </li>
                         </ul>
@@ -3785,6 +3704,10 @@
                                 <p style="margin-top: 0.5rem;"><em>Base giuridica:</em> <strong>il tuo consenso esplicito</strong>, fornito tramite le apposite caselle. Puoi revocare il consenso in qualsiasi momento dalla pagina "Profilo".</p>
                             </div>
                             <div style="margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--surface-color-light);">
+                            <p><strong>Finalità:</strong> verifica del numero di telefono tramite SMS al momento della registrazione.</p>
+                            <p style="margin-top: 0.5rem;"><em>Base giuridica:</em> <strong>legittimo interesse</strong> del Titolare a impedire registrazioni false e accessi non autorizzati ai dati del condominio.</p>
+                        </div>
+                        <div style="margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--surface-color-light);">
                                 <p><strong>Finalità:</strong> amministrazione, sicurezza e auditing, ovvero gestire ruoli e permessi, monitorare le attività per prevenire abusi e garantire il corretto funzionamento tecnico.</p>
                                 <p style="margin-top: 0.5rem;"><em>Base giuridica:</em> <strong>legittimo interesse</strong> del Titolare a proteggere i propri sistemi e garantire la sicurezza della piattaforma e degli utenti.</p>
                             </div>
@@ -3798,7 +3721,7 @@
                         <p>I tuoi dati potranno essere comunicati a:</p>
                         <ul style="padding-left: 20px; list-style-position: inside;">
                             <li style="margin-bottom: 0.5rem;"><strong>Altri utenti dell'applicazione:</strong> in base ai ruoli e alle autorizzazioni (es. l'amministratore, il custode, i fornitori per le segnalazioni di loro competenza).</li>
-                            <li style="margin-bottom: 0.5rem;"><strong>Fornitori di servizi tecnici:</strong> Google Firebase per l'infrastruttura tecnica (database, autenticazione, hosting file, notifiche push FCM).</li>
+                            <li style="margin-bottom: 0.5rem;"><strong>Fornitori di servizi tecnici:</strong> Google Firebase per l'infrastruttura tecnica (database, autenticazione, invio degli SMS di verifica, hosting file, notifiche push FCM).</li>
                         </ul>
 
                         <h4 style="margin-top: 1.5rem; margin-bottom: 0.5rem; font-weight: 600;">5. Modalità di trattamento e trasferimento dati extra-UE</h4>
@@ -3878,7 +3801,8 @@
             showModal(policyTitle, policyHtml, true);
         };
 
-        const loadServicePermissions = async () => {
+        // aggiorna: true rilegge le abilitazioni senza perdere quelle note se la rete manca.
+        const loadServicePermissions = async ({ aggiorna = false } = {}) => {
             try {
                 const settingsRef = cDoc('settings', "servicePermissions");
                 const docSnap = await getDoc(settingsRef);
@@ -3899,8 +3823,18 @@
                 }
             } catch (error) {
                 console.error("Error loading service permissions:", error);
-                servicePermissions = {}; // Fallback to prevent crashes
+                if (!aggiorna) servicePermissions = {}; // Fallback to prevent crashes
             }
+        };
+
+        // Abilita e disabilita i servizi solo chi ha il RUOLO adm o supervisore (come nelle regole):
+        // il permesso speciale "funzioni supervisore" non basta.
+        const canManageServices = () => ['adm', 'supervisore'].includes(userProfile?.tipoUtente);
+        // Un ruolo senza il servizio Segnalazioni non le vedrebbe: non va proposto come destinatario.
+        // Lo sviluppatore (adm) non è tra i ruoli disattivabili.
+        const canReceiveReports = (role) => {
+            const roles = servicePermissions?.segnalazioni?.allowedRoles;
+            return role === 'adm' || !Array.isArray(roles) || roles.includes('tutti') || roles.includes(role);
         };
 
         const isServiceEnabledForCurrentUser = (serviceId) => {
@@ -3970,77 +3904,169 @@
                 console.error("Errore nel logging dell'attività:", error);
             }
         };
-        const register = async (t, e, o) => {
-            const a = await createUserWithEmailAndPassword(auth, t, e);
-            const totalMillesimi = o.proprieta.reduce(((sum, prop) => sum + (parseFloat(prop.millesimi) || 0)), 0);
+        // Numero di cellulare italiano in formato internazionale (+39…), null se non lo è.
+        const italianMobile = (raw) => {
+            const t = String(raw ?? '').replace(/[\s().\-\/]/g, '').replace(/^00/, '+');
+            const local = t.startsWith('+39') ? t.slice(3) : t;
+            return /^3\d{8,9}$/.test(local) ? '+39' + local : null;
+        };
 
-            // Upload foto profilo se presente
-            let registrationPhotoUrl = null;
-            if (o.profilePhoto) {
-                registrationPhotoUrl = await uploadRegistrationPhoto(a.user.uid, o.profilePhoto);
+        // Invia l'SMS e chiede il codice. Restituisce true se il numero è verificato, false se la
+        // persona annulla. Gli errori di invio (numero, rete) arrivano a chi chiama.
+        const PHONE_RESEND_SECONDS = 60;
+        const PHONE_SEND_TIMEOUT_MS = 90 * 1000;
+        const verifyPhoneBySms = async (user, phone) => {
+            if (user.phoneNumber === phone) return true; // verificato in un tentativo precedente
+            if (user.phoneNumber) await unlink(user, 'phone');
+            const send = async () => {
+                const holder = document.createElement('div');
+                document.body.appendChild(holder);
+                const verifier = new RecaptchaVerifier(auth, holder, { size: 'invisible' });
+                // Se la verifica anti-robot di Google viene chiusa, la richiesta resterebbe in attesa per sempre.
+                let timer;
+                const timeout = new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(new Error('Il controllo di sicurezza non è stato completato. Riprova.')), PHONE_SEND_TIMEOUT_MS);
+                });
+                try {
+                    return await Promise.race([linkWithPhoneNumber(user, phone, verifier), timeout]);
+                } finally {
+                    clearTimeout(timer);
+                    try { verifier.clear(); } catch { }
+                    holder.remove();
+                }
+            };
+            const smsError = (err) => err?.code === 'auth/too-many-requests'
+                ? 'Troppe richieste di codice per questo numero o dispositivo. Riprova tra qualche ora.' : friendlyError(err);
+            let confirmation;
+            try {
+                confirmation = await send();
+            } catch (err) {
+                throw new Error(`SMS non inviato. ${smsError(err)}`);
             }
+            return new Promise((resolve) => {
+                const overlay = document.createElement('div');
+                overlay.className = 'custom-dialog-overlay';
+                overlay.id = 'sms-code-dialog';
+                overlay.setAttribute('role', 'dialog');
+                overlay.setAttribute('aria-modal', 'true');
+                overlay.setAttribute('aria-labelledby', 'sms-code-label');
+                overlay.innerHTML = `
+                    <form class="custom-dialog-content" novalidate>
+                        <label id="sms-code-label" for="sms-code-input" class="custom-dialog-message" style="display:block;">Abbiamo inviato un SMS al numero <strong style="white-space:nowrap;">${escapeHtml(phone.replace(/^(\+39)(\d{3})(\d+)$/, '$1 $2 $3'))}</strong>.\nScrivi il codice di 6 cifre.</label>
+                        <input id="sms-code-input" class="custom-dialog-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="text-align:center; letter-spacing:0.5rem; font-size:1.4rem; margin-bottom:0.75rem;">
+                        <p id="sms-code-error" role="alert" style="color: var(--danger); font-size: 0.85rem; margin: 0 0 0.75rem; min-height: 1.2em;"></p>
+                        <button type="button" id="sms-code-resend" style="background:none; border:none; font-family:inherit; color: var(--secondary-text); font-size:0.85rem; cursor:pointer; padding:0; margin-bottom:1.25rem; text-decoration: underline;"></button>
+                        <div class="custom-dialog-buttons">
+                            <button type="button" id="sms-code-cancel" class="custom-dialog-btn custom-dialog-btn-secondary">Annulla</button>
+                            <button type="submit" id="sms-code-ok" class="custom-dialog-btn custom-dialog-btn-primary">Conferma</button>
+                        </div>
+                    </form>`;
+                document.body.appendChild(overlay);
+                const $ = (id) => overlay.querySelector('#' + id);
+                const input = $('sms-code-input'), errorEl = $('sms-code-error'), resend = $('sms-code-resend'), okBtn = $('sms-code-ok'), cancelBtn = $('sms-code-cancel');
+                let busy = false, timer = null;
+                const setBusy = (v) => { busy = v; okBtn.disabled = cancelBtn.disabled = v; okBtn.textContent = v ? 'Attendi...' : 'Conferma'; };
+                const waitResend = () => {
+                    let left = PHONE_RESEND_SECONDS;
+                    const tick = () => {
+                        resend.disabled = left > 0;
+                        resend.textContent = left > 0 ? `Non è arrivato? Nuovo codice tra ${left} s` : 'Non è arrivato? Invia un nuovo codice';
+                        if (left-- <= 0) clearInterval(timer);
+                    };
+                    clearInterval(timer);
+                    timer = setInterval(tick, 1000);
+                    tick();
+                };
+                const close = (result) => { clearInterval(timer); overlay.remove(); resolve(result); };
+                const confirmCode = async () => {
+                    const code = input.value.replace(/\D/g, '');
+                    if (busy) return;
+                    if (code.length !== 6) { errorEl.textContent = 'Il codice è di 6 cifre.'; input.focus(); return; }
+                    setBusy(true);
+                    errorEl.textContent = '';
+                    try {
+                        await confirmation.confirm(code);
+                        close(true);
+                    } catch (err) {
+                        setBusy(false);
+                        errorEl.textContent = smsError(err);
+                        input.focus();
+                        input.select();
+                    }
+                };
+                overlay.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); confirmCode(); });
+                input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); if (input.value.length === 6) confirmCode(); });
+                cancelBtn.onclick = () => { if (!busy) close(false); };
+                resend.onclick = async () => {
+                    if (busy || resend.disabled) return;
+                    setBusy(true);
+                    errorEl.textContent = '';
+                    try {
+                        confirmation = await send();
+                        input.value = '';
+                        waitResend();
+                    } catch (err) {
+                        errorEl.textContent = `SMS non inviato. ${smsError(err)}`;
+                    }
+                    setBusy(false);
+                    input.focus();
+                };
+                waitResend();
+                input.focus();
+            });
+        };
 
-            // Profilo personale (unico per la persona)
-            await setDoc(doc(db, "users", a.user.uid), {
-                nome: o.nome,
-                cognome: o.cognome,
-                email: t,
-                telefono: o.telefono || "",
-                createdAt: (new Date).toISOString(),
-                allowCustodeViewPhone: o.allowCustodeViewPhone,
-                allowFornitoreViewPhone: o.allowFornitoreViewPhone,
-                allowAdminViewContacts: o.allowAdminViewContacts,
-                privacyAccepted: o.privacyAccepted || false,
-                // L'account diventa operativo solo dopo la conferma dell'email (vedi regole).
-                emailVerificationRequired: true
-            });
-            // Iscrizione al condominio del codice invito.
-            // SICUREZZA: l'auto-registrazione è consentita solo come condomino non convalidato
-            // (il ruolo non viene mai preso dal form, manipolabile dal client).
-            await setDoc(cDoc('membri', a.user.uid), {
-                uid: a.user.uid,
-                tipoUtente: 'condomino',
-                isValidated: false,
-                proprieta: o.proprieta || [],
-                millesimiTotali: totalMillesimi,
-                createdAt: (new Date).toISOString(),
-                registrationPhotoUrl: registrationPhotoUrl,
-                codiceInvito: o.codiceInvito
-            });
+        // Account di accesso della registrazione. Se un tentativo precedente si è interrotto
+        // (pagina chiusa durante l'SMS) l'account esiste già senza profilo: si riprende da lì.
+        const registrationAccount = async (email, password) => {
+            try {
+                return (await createUserWithEmailAndPassword(auth, email, password)).user;
+            } catch (err) {
+                if (err?.code !== 'auth/email-already-in-use') throw err;
+                const user = await signInWithEmailAndPassword(auth, email, password).then(c => c.user, () => null);
+                if (!user) throw err;
+                const unfinished = await getDoc(doc(db, 'users', user.uid)).then(p => !p.exists(), () => false);
+                if (unfinished) return user;
+                keepRegistrationForm = true;
+                await signOut(auth).catch(() => { });
+                throw err;
+            }
+        };
+
+        // Registrazione: account, codice via SMS, poi profilo e iscrizione creati dal server
+        // (completaRegistrazione), che ricontrolla nominativo, unità e numero verificato.
+        // Restituisce false se la persona annulla: l'account appena creato viene eliminato.
+        const register = async (email, password, data, phone) => {
+            const user = await registrationAccount(email, password);
+            let done = false;
+            try {
+                // Prima i controlli, poi l'SMS (a pagamento)
+                await callFunction('completaRegistrazione', { ...data, soloControllo: true });
+                if (!await verifyPhoneBySms(user, phone)) return false;
+                await callFunction('completaRegistrazione', data);
+                done = true;
+            } finally {
+                if (!done) {
+                    // Risposta persa per la rete: se il profilo c'è, la registrazione è andata a buon fine.
+                    done = await getDoc(doc(db, 'users', user.uid)).then(p => p.exists(), () => true);
+                    keepRegistrationForm = true;
+                    await (done ? signOut(auth) : deleteAuthUser(user).catch(() => signOut(auth))).catch(() => { });
+                }
+            }
             try {
                 auth.languageCode = 'it';
-                await sendEmailVerification(a.user);
+                await sendEmailVerification(user);
             } catch (err) {
                 console.warn("Invio email di verifica non riuscito:", err);
             }
-            // Registra le unità nell'indice pubblico delle unità già registrate
-            // (usato per il controllo duplicati senza esporre la collezione utenti).
-            await addUnitsToRegisteredIndex((o.proprieta || []).map(p => p.interno));
-            await logActivity("user_registered", a.user.uid, `${o.nome} ${o.cognome}`, { userType: 'condomino' });
-            return a;
+            return true;
         };
 
         // ===== INDICE PUBBLICO UNITÀ REGISTRATE =====
         // Documento "publicRegistry/registeredUnits" con il solo elenco degli interni già
-        // associati a un account. Sostituisce la lettura dell'intera collezione "users"
-        // durante la registrazione (che avveniva senza login ed esponeva email/telefoni).
+        // associati a un account: in registrazione lo controlla e lo aggiorna il server.
         const REGISTERED_UNITS_REF = () => cDoc('publicRegistry', "registeredUnits");
         const normalizeUnitKey = (interno) => String(interno ?? '').trim();
-
-        const getRegisteredUnits = async () => {
-            const snap = await getDoc(REGISTERED_UNITS_REF());
-            return snap.exists() ? (snap.data().interni || []) : [];
-        };
-
-        const addUnitsToRegisteredIndex = async (interni) => {
-            const keys = [...new Set((interni || []).map(normalizeUnitKey).filter(Boolean))];
-            if (keys.length === 0) return;
-            try {
-                await setDoc(REGISTERED_UNITS_REF(), { interni: arrayUnion(...keys), updatedAt: serverTimestamp() }, { merge: true });
-            } catch (err) {
-                console.warn("Aggiornamento indice unità registrate non riuscito:", err);
-            }
-        };
 
         // Ricostruisce l'indice a partire dagli utenti (solo profili gestionali, che possono leggerli).
         const syncRegisteredUnitsIndex = async () => {
@@ -5019,7 +5045,7 @@
         ` : `
             <div style="background-color: #121212; color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; text-align: center; padding: 2rem;">
                 <h1 style="font-size: 1.6rem; font-weight: 700; margin-bottom: 1rem;">Nessun condominio associato</h1>
-                <p style="color: var(--secondary-text); max-width: 400px; margin-bottom: 2rem;">${personalProfile?.isStudio ? 'Il tuo account amministratore è attivo. I condomini che ti verranno assegnati compariranno qui automaticamente.' : 'Il tuo account non è iscritto a nessun condominio. Chiedi allo studio di amministrazione il codice del condominio o il link di invito.'}</p>
+                <p style="color: var(--secondary-text); max-width: 400px; margin-bottom: 2rem;">${personalProfile?.isStudio ? 'Il tuo account amministratore è attivo. I condomini che ti verranno assegnati compariranno qui automaticamente.' : !personalProfile ? 'La registrazione non è stata completata. Esci, apri "Registrati" e ripetila con la stessa email e la stessa password.' : 'Il tuo account non è iscritto a nessun condominio. Chiedi allo studio di amministrazione il codice del condominio o il link di invito.'}</p>
                 <button onclick="logout()" class="btn btn-secondary">Esci</button>
             </div>
         `;
@@ -5830,7 +5856,7 @@
 
             // --- NUOVA LOGICA DI AUTORIZZAZIONE ROBUSTA ---
             const supervisorePages = ['userManagement', 'gestioneGruppi', 'importazione', 'modificaDatiImportati', 'verificaTeste', 'orariCustode', 'periodiAmministrativi', 'convalidaCondomini'];
-            const admOnlyPages = ['abilitaServizi', 'cronologiaAttivita', 'gestoreFunzioniSupervisore', 'registroBackup', 'accountOrfani'];
+            const admOnlyPages = ['cronologiaAttivita', 'gestoreFunzioniSupervisore', 'registroBackup', 'accountOrfani'];
             // Aggiunto "assemblea_crea" e "assemblea_gestione" tra le pagine riservate all'amministratore (e ADM)
             const amministratoreOnlyPages = ['funzioniAmministratore', 'assemblea_crea', 'assemblea_gestione'];
 
@@ -5845,6 +5871,12 @@
             if (admOnlyPages.includes(e) && userType !== 'adm') {
                 console.warn(`Accesso negato per il ruolo '${userType}' alla pagina '${e}'. Reindirizzamento.`);
                 navigateTo('dashboard'); // Reindirizza a una pagina sicura
+                return;
+            }
+
+            if (e === 'abilitaServizi' && !canManageServices()) {
+                console.warn(`Accesso negato per il ruolo '${userType}' alla pagina '${e}'. Reindirizzamento.`);
+                navigateTo('dashboard');
                 return;
             }
 
@@ -6191,7 +6223,7 @@
                         
                         <div class="form-group custom-dropdown-container">
                             <label for="nominativo-search" class="form-label">Nominativo proprietario</label>
-                            <input id="nominativo-search" name="nominativo-search" type="text" placeholder="Cerca nominativo..." class="form-input" autocomplete="off">
+                            <input id="nominativo-search" name="nominativo-search" type="text" placeholder="Scegli il tuo nominativo..." class="form-input" autocomplete="off">
                             <div id="nominativo-options" class="custom-dropdown-list hidden">
                                 <!-- Le opzioni verranno popolate dinamicamente via JS -->
                             </div>
@@ -6212,30 +6244,12 @@
                                 Seleziona un nominativo per continuare...
                             </div>
                         </div>
-                                            <div class="form-group"><label for="telefono" class="form-label">Telefono</label><input id="telefono" name="telefono" type="tel" placeholder="123-456-7890" class="form-input"></div>
+                        <div class="form-group">
+                            <label for="telefono" class="form-label">Cellulare</label>
+                            <input id="telefono" name="telefono" type="tel" autocomplete="tel" placeholder="333 1234567" class="form-input">
+                            <p style="font-size: 0.8rem; color: var(--secondary-text); margin-top: 0.4rem;">Riceverai un SMS con un codice per verificarlo (solo numeri italiani). Il numero viene trasmesso a Google per l'invio.</p>
+                        </div>
                     
-                    <!-- Foto profilo per verifica Identità -->
-                    <div class="profile-photo-upload-container">
-                        <label class="form-label" style="font-weight: 600; color: var(--primary-text); margin-bottom: 0;">Foto profilo per verifica *</label>
-                        <div id="profile-photo-preview" class="profile-photo-preview" onclick="document.getElementById('profile-photo-input').click()">
-                            <svg fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/>
-                            </svg>
-                        </div>
-                        <input type="file" id="profile-photo-input" accept="image/*" style="display: none;" onchange="handleProfilePhotoSelection(event)">
-                        <input type="file" id="profile-photo-camera" accept="image/*" capture="user" style="display: none;" onchange="handleProfilePhotoSelection(event)">
-                        <div class="profile-photo-actions">
-                            ${window.matchMedia('(pointer: coarse)').matches ? `<button type="button" id="profile-photo-camera-btn" class="btn btn-primary" onclick="document.getElementById('profile-photo-camera').click()">Scatta foto</button>` : ''}
-                            <button type="button" id="profile-photo-gallery-btn" class="btn btn-secondary" onclick="document.getElementById('profile-photo-input').click()">${window.matchMedia('(pointer: coarse)').matches ? 'Scegli dalla galleria' : 'Scegli foto'}</button>
-                        </div>
-                        <div class="profile-photo-info">
-                            <div class="photo-notice">
-                                <div style="display:flex; justify-content:center; margin-bottom:0.35rem; color:var(--warning);">${THEME_ICONS.alertWarning(20)}</div>
-                                <strong style="color:var(--warning);">Attenzione:</strong> È obbligatoria una tua foto profilo per la verifica dell’identità. L’immagine verrà cancellata in modo permanente dopo l’approvazione dell’account.
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- Sezione Autorizzazioni -->
 
                     <div class="form-group" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--surface-color-light);">
@@ -7158,7 +7172,7 @@
 
             // Filter, sort alphabetically by display text, and generate HTML
             const recipientOptions = allRecipientOptions
-                .filter(option => allowedValues.includes(option.value))
+                .filter(option => allowedValues.includes(option.value) && canReceiveReports(option.value))
                 .sort((a, b) => a.text.localeCompare(b.text))
                 .map(option => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.text)}</option>`)
                 .join('');
@@ -9296,13 +9310,15 @@ ${renderBottomNavigation()}
                         <p style="text-align: left; font-size: 1.1rem;">Gestione sondaggi</p>
                     </div>
                 </div>
-                ${userProfile?.tipoUtente === 'adm' ? `
+                ${canManageServices() ? `
                 <div onclick="navigateTo('abilitaServizi')" class="dashboard-item">
                     <div class="menu-list-item">
                         <svg fill="currentColor" viewBox="0 0 24 24" style="width: 32px; height: 32px; flex-shrink: 0;"><path d="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1M12,6.19L13.41,7.59L12,9L10.59,7.59L12,6.19M16.5,11H7.5V10C7.5,8.62,8.62,7.5,10,7.5H14C15.38,7.5,16.5,8.62,16.5,10V11M14.12,15.88L15.5,14.5L12,11L8.5,14.5L9.88,15.88L12,13.75L14.12,15.88Z"/></svg>
                         <p style="text-align: left; font-size: 1.1rem;">Abilita servizi</p>
                     </div>
                 </div>
+                ` : ''}
+                ${userProfile?.tipoUtente === 'adm' ? `
                 <div onclick="navigateTo('registroBackup')" class="dashboard-item" style="position: relative;">
                     <span id="backup-events-badge" class="hidden" style="position:absolute; top:8px; right:8px; min-width:20px; height:20px; padding:0 6px; border-radius:99px; background:var(--danger); color:#fff; font-size:0.72rem; font-weight:700; display:flex; align-items:center; justify-content:center;"></span>
                     <div class="menu-list-item">
@@ -10664,6 +10680,7 @@ ${renderBottomNavigation()}
 
                 try {
                     await setDoc(settingsRef, newPermissions);
+                    servicePermissions = newPermissions; // subito valide anche per chi le ha cambiate
                     await logActivity("service_permissions_updated", currentUser.uid, `${userProfile.nome} ${userProfile.cognome}`);
 
                     messageBox.className = 'message-box success';
@@ -12053,7 +12070,10 @@ ${renderBottomNavigation()}
                 case 'sondaggi_attivi': if (userType !== 'custode') { content = renderSondaggiAttivi(); } break;
                 case 'sondaggi_conclusi': if (userType !== 'custode') { content = renderSondaggiConclusi(); } break;
                 case 'segnalazioni': content = renderSegnalazioniMenu(); break;
-                case 'segnalazioni_crea': content = renderSegnalazioniCrea(); break;
+                case 'segnalazioni_crea':
+                    await loadServicePermissions({ aggiorna: true }); // i destinatari seguono le abilitazioni del momento
+                    content = renderSegnalazioniCrea();
+                    break;
 
                 case 'segnalazioni_ricevute': content = renderSegnalazioniRicevute(); break;
                 case 'solleciti_menu':
@@ -12196,7 +12216,7 @@ ${renderBottomNavigation()}
                     content = window.AssembleeModule.renderDeleghe(renderHeader, renderBottomNavigation);
                     break;
                 case 'abilitaServizi':
-                    if (userProfile?.tipoUtente === 'adm') content = renderAbilitaServizi();
+                    if (canManageServices()) content = renderAbilitaServizi();
                     else navigateTo('dashboard');
                     break;
                 case 'cronologiaAttivita':
@@ -12377,7 +12397,7 @@ ${renderBottomNavigation()}
                 case 'datiAmministratore_import': if (hasSupervisorAccess) { setupDatiAmministratoreImportHandlers(); } break;
                 case 'datiAmministratore_visualizza': if (hasSupervisorAccess) { setupDatiAmministratoreVisualizzaHandlers(); } break;
                 case 'impostazioniSondaggi': if (hasSupervisorAccess) { setupImpostazioniSondaggiHandlers(); } break;
-                case 'abilitaServizi': if (userProfile?.tipoUtente === 'adm') { setupAbilitaServiziHandlers(); } break;
+                case 'abilitaServizi': if (canManageServices()) { setupAbilitaServiziHandlers(); } break;
                 case 'cronologiaAttivita': if (userProfile?.tipoUtente === 'adm') { setupCronologiaAttivitaHandlers(); } break;
                 case 'puliziaDati': /* No specific handlers needed as logic is in onclick */ break;
                 case 'gestioneCategorieSegnalazioni': setupGestioneCategorieSegnalazioniHandlers(); break;
@@ -12517,50 +12537,77 @@ ${renderBottomNavigation()}
                 }
             };
 
-            // La tabella dei proprietari non si scarica più: la ricerca la fa il server
-            // (cercaNominativi), che restituisce pochi nominativi e "Forse cercavi" per gli errori.
-            const loadPropertyDataForRegistration = async () => { localGroupedProperties = {}; };
+            // La tabella dei proprietari non si scarica più: il server (cercaNominativi) restituisce
+            // solo i nominativi compatibili con il nome e cognome scritti sopra.
+            const loadPropertyDataForRegistration = async () => { resetNominativo(); };
+            const nomeInput = document.getElementById('nome'), cognomeInput = document.getElementById('cognome');
+            let selectedNominativo = '';
+            let compatible = { key: '', names: [] };
+            const resetNominativo = () => {
+                localGroupedProperties = {};
+                compatible = { key: '', names: [] };
+                clearSelection();
+                if (searchInput) searchInput.value = '';
+            };
+            const clearSelection = () => {
+                selectedNominativo = '';
+                propertyItemsContainer.innerHTML = '';
+                propertySelectionWrapper.classList.add('hidden');
+                summaryEl.innerHTML = 'Seleziona un nominativo per continuare...';
+            };
 
             let searchTimer = null;
             let searchSeq = 0;
             const showDropdown = (html) => { if (!optionsContainer) return; optionsContainer.innerHTML = html; optionsContainer.classList.remove('hidden'); };
+            const dropdownNote = (text) => showDropdown(`<div class="custom-dropdown-item" style="cursor:default;">${escapeHtml(text)}</div>`);
             const itemsHtml = (names) => names.map(name => `<div class="custom-dropdown-item" data-value="${escapeHtml(name)}">${escapeHtml(name)}</div>`).join('');
-            const renderDropdownOptions = (filter = '') => {
+            const renderDropdownOptions = () => {
                 if (!optionsContainer) return;
                 clearTimeout(searchTimer);
-                const text = String(filter || '').trim();
-                if (text.replace(/[^\p{L}\p{N}]/gu, '').length < 3) { showDropdown('<div class="custom-dropdown-item" style="cursor:default;">Scrivi almeno 3 lettere del cognome.</div>'); return; }
-                if (!verifiedInvite) { showDropdown('<div class="custom-dropdown-item" style="cursor:default;">Inserisci prima il codice del condominio.</div>'); return; }
-                showDropdown('<div class="custom-dropdown-item" style="cursor:default;">Ricerca in corso...</div>');
                 const seq = ++searchSeq;
+                const nome = nomeInput.value.trim(), cognome = cognomeInput.value.trim();
+                if (!verifiedInvite) { dropdownNote('Inserisci prima il codice del condominio.'); return; }
+                if (!nome || !cognome) { dropdownNote('Scrivi prima il tuo nome e cognome.'); return; }
+                const show = () => {
+                    if (!compatible.names.length) {
+                        dropdownNote(`Nessun nominativo combacia con "${nome} ${cognome}". Controlla di averli scritti come nei documenti del condominio. Se non sei l'intestatario (coniuge, inquilino, società), chiedi all'amministratore di crearti l'account.`);
+                        return;
+                    }
+                    const typed = searchInput.value.trim().toLowerCase();
+                    const filtered = compatible.names.filter(n => n.toLowerCase().includes(typed));
+                    showDropdown(itemsHtml(filtered.length ? filtered : compatible.names));
+                };
+                const key = JSON.stringify([verifiedInvite.code, nome, cognome]);
+                if (compatible.key === key) { show(); return; }
+                dropdownNote('Ricerca in corso...');
                 searchTimer = setTimeout(async () => {
                     try {
-                        const res = await callFunction('cercaNominativi', { codiceInvito: verifiedInvite.code, testo: text });
-                        if (seq !== searchSeq) return; // nel frattempo si è scritto altro
-                        if (res.risultati?.length) showDropdown(itemsHtml(res.risultati));
-                        else if (res.suggerimenti?.length) showDropdown('<div class="custom-dropdown-item" style="cursor:default; color: var(--secondary-text); font-size: 0.85rem;">Nessun risultato. Forse cercavi:</div>' + itemsHtml(res.suggerimenti));
-                        else showDropdown('<div class="custom-dropdown-item" style="cursor:default;">Nessun risultato: controlla di aver scritto il cognome come nei documenti del condominio.</div>');
+                        const res = await callFunction('cercaNominativi', { codiceInvito: verifiedInvite.code, nome, cognome });
+                        if (seq !== searchSeq) return; // nel frattempo è cambiato qualcosa
+                        compatible = { key, names: res.risultati || [] };
+                        show();
                     } catch (err) {
-                        if (seq !== searchSeq) return;
-                        showDropdown(`<div class="custom-dropdown-item" style="cursor:default;">${escapeHtml(functionErrorMessage(err))}</div>`);
+                        if (seq === searchSeq) dropdownNote(functionErrorMessage(err));
                     }
-                }, 350);
+                }, 200);
             };
 
             const selectNominativo = async (name) => {
                 if (!searchInput || !optionsContainer) return;
                 searchInput.value = name;
+                selectedNominativo = name;
                 optionsContainer.classList.add('hidden');
 
                 if (!localGroupedProperties[name] && verifiedInvite) {
                     try {
-                        const res = await callFunction('cercaNominativi', { codiceInvito: verifiedInvite.code, nominativo: name });
+                        const res = await callFunction('cercaNominativi', { codiceInvito: verifiedInvite.code, nominativo: name, nome: nomeInput.value, cognome: cognomeInput.value });
                         localGroupedProperties[name] = res.unita || [];
                     } catch (err) {
                         summaryEl.innerHTML = `<span style="color:var(--warning);">${escapeHtml(functionErrorMessage(err))}</span>`;
                         return;
                     }
                 }
+                if (selectedNominativo !== name) return; // nel frattempo la scelta è cambiata
                 const properties = localGroupedProperties[name]?.length ? localGroupedProperties[name] : null;
                 propertyItemsContainer.innerHTML = '';
                 propertySelectionWrapper.classList.add('hidden');
@@ -12666,8 +12713,10 @@ ${renderBottomNavigation()}
             };
 
             // --- Event Listeners ---
-            searchInput?.addEventListener('input', () => renderDropdownOptions(searchInput.value));
-            searchInput?.addEventListener('focus', () => renderDropdownOptions(searchInput.value));
+            searchInput?.addEventListener('input', () => { if (searchInput.value !== selectedNominativo) clearSelection(); renderDropdownOptions(); });
+            searchInput?.addEventListener('focus', renderDropdownOptions);
+            // Nome o cognome cambiati: la scelta fatta prima non vale più
+            [nomeInput, cognomeInput].forEach(el => el?.addEventListener('input', () => { searchSeq++; resetNominativo(); }));
 
             optionsContainer?.addEventListener('click', (e) => {
                 if (e.target.classList.contains('custom-dropdown-item') && e.target.dataset.value) {
@@ -12747,7 +12796,10 @@ ${renderBottomNavigation()}
                         if (!verifiedInvite) throw new Error("Inserisci e verifica il codice del condominio.");
                         const t = document.getElementById("confirm-password").value, i = document.getElementById("nome").value, s = document.getElementById("cognome").value, a = document.getElementById("tipo-utente").value, l = document.getElementById("telefono").value;
                         if (n !== t) throw new Error("Le password non coincidono");
-                        if (!i || !s || !a || !l.trim()) throw new Error("Compila tutti i campi obbligatori");
+                        if (!i.trim() || !s.trim() || !a || !l.trim()) throw new Error("Compila tutti i campi obbligatori");
+                        const phone = italianMobile(l);
+                        if (!phone) throw new Error("Scrivi un numero di cellulare italiano, per esempio 333 1234567. Se non ne hai uno, chiedi all'amministratore di crearti l'account.");
+                        if (!selectedNominativo) throw new Error("Scegli il tuo nominativo dall'elenco.");
 
                         const propertiesForUser = [];
                         let groupSelectionMissing = false;
@@ -12782,17 +12834,8 @@ ${renderBottomNavigation()}
                         if (groupSelectionMissing) throw new Error("È obbligatorio assegnare un gruppo a ogni unità immobiliare selezionata.");
                         if (planSelectionMissing) throw new Error("È obbligatorio selezionare un piano per ogni unità immobiliare selezionata.");
 
-                        // SICUREZZA: il controllo duplicati usa l'indice pubblico delle unità registrate
-                        // invece di scaricare (senza login) l'intera collezione utenti.
-                        const internosToRegister = propertiesForUser.map(p => normalizeUnitKey(p.interno));
-                        const registeredUnits = await getRegisteredUnits().catch(() => []);
-                        if (internosToRegister.some(k => registeredUnits.includes(k))) {
-                            throw new Error(`Una delle unità immobiliari selezionate è già registrata.`);
-                        }
-
                         const allowCustodeViewPhone = document.getElementById("allowCustodeViewPhone").checked;
                         const allowFornitoreViewPhone = document.getElementById("allowFornitoreViewPhone").checked;
-                        const allowAdminViewContacts = document.getElementById("allowAdminViewContacts").checked; // Sempre true
                         const privacyPolicyConsent = document.getElementById("privacy-policy-consent").checked;
                         const betaTestConsent = document.getElementById("beta-test-consent").checked;
 
@@ -12803,32 +12846,32 @@ ${renderBottomNavigation()}
                             throw new Error("È necessario accettare l'Informativa Privacy per procedere con la registrazione.");
                         }
 
-                        // Validazione foto profilo
-                        if (!selectedProfilePhoto) {
-                            throw new Error("La foto profilo è obbligatoria per la registrazione.");
-                        }
-
+                        const submitText = authSubmitBtn.textContent;
+                        authSubmitBtn.disabled = true;
+                        authSubmitBtn.textContent = 'Attendi...';
                         isRegistrationInProgress = true;
+                        let completed = false;
                         try {
-                            await register(o, n, { codiceInvito: verifiedInvite.code, nome: i, cognome: s, tipoUtente: 'condomino', telefono: l, proprieta: propertiesForUser, allowCustodeViewPhone, allowFornitoreViewPhone, allowAdminViewContacts, privacyAccepted: privacyPolicyConsent, betaTestAccepted: betaTestConsent, profilePhoto: selectedProfilePhoto });
+                            completed = await register(o, n, {
+                                codiceInvito: verifiedInvite.code, nome: i, cognome: s, nominativo: selectedNominativo,
+                                unita: propertiesForUser.map(({ interno, gruppo, piano }) => ({ interno, gruppo, piano })),
+                                allowCustodeViewPhone, allowFornitoreViewPhone, privacyAccepted: privacyPolicyConsent
+                            }, phone);
                         } finally {
                             isRegistrationInProgress = false;
+                            authSubmitBtn.disabled = false;
+                            authSubmitBtn.textContent = submitText;
+                        }
+                        if (!completed) {
+                            await customAlert("Registrazione annullata: il numero non è stato verificato. Puoi riprovare quando vuoi.");
+                            return;
                         }
                         // L'account resta in attesa di convalida: si esce, al prossimo accesso
                         // verrà mostrata la pagina di attesa approvazione.
                         await signOut(auth).catch(() => { });
                         customAlert("Registrazione completata! Ti abbiamo inviato un'email: apri il link per confermare il tuo indirizzo. Il tuo account è in attesa di approvazione da parte dell'amministratore.");
                         r.textContent = "Registrazione completata! Il tuo account è in attesa di approvazione da parte dell'amministratore."; r.style.display = "block"; authForm.reset();
-                        propertyItemsContainer.innerHTML = '';
-                        propertySelectionWrapper.classList.add('hidden');
-                        summaryEl.innerHTML = 'Seleziona un nominativo per continuare...';
-                        // Reset foto profilo
-                        selectedProfilePhoto = null;
-                        const photoPreview = document.getElementById('profile-photo-preview');
-                        if (photoPreview) {
-                            photoPreview.classList.remove('has-photo');
-                            photoPreview.innerHTML = `<svg fill="currentColor" viewBox="0 0 24 24"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>`;
-                        }
+                        resetNominativo();
                     } else { await login(o, n); }
                 } catch (p) {
                     d.textContent = friendlyError(p);
@@ -13348,83 +13391,6 @@ ${renderBottomNavigation()}
             return Promise.all(uploadPromises);
         };
 
-        // --- Gestione Foto Profilo per Registrazione ---
-        // Una foto scattata può superare il limite o non essere JPEG/PNG/WebP (es. HEIC):
-        // si converte in JPEG più leggero. Se il dispositivo non sa leggerla resta com'è.
-        const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
-        const PROFILE_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-        const convertProfilePhoto = async (file) => {
-            const url = URL.createObjectURL(file);
-            try {
-                const img = new Image();
-                await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
-                const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-                const canvas = document.createElement('canvas');
-                canvas.width = Math.round(img.naturalWidth * scale);
-                canvas.height = Math.round(img.naturalHeight * scale);
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#fff';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-                return blob ? new File([blob], 'foto-profilo.jpg', { type: 'image/jpeg' }) : file;
-            } catch {
-                return file;
-            } finally {
-                URL.revokeObjectURL(url);
-            }
-        };
-
-        window.handleProfilePhotoSelection = async (event) => {
-            let file = event.target.files[0];
-            const previewEl = document.getElementById('profile-photo-preview');
-
-            if (!file) {
-                selectedProfilePhoto = null;
-                if (previewEl) {
-                    previewEl.classList.remove('has-photo', 'error');
-                    previewEl.innerHTML = `<svg fill="currentColor" viewBox="0 0 24 24"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>`;
-                }
-                return;
-            }
-
-            event.target.value = ''; // così si può ripetere lo scatto o scegliere la stessa foto
-            if (!PROFILE_PHOTO_TYPES.includes(file.type) || file.size > PROFILE_PHOTO_MAX_BYTES) {
-                file = await convertProfilePhoto(file);
-            }
-
-            // Validazione formato
-            if (!PROFILE_PHOTO_TYPES.includes(file.type)) {
-                customAlert('Formato non valido. Carica un\'immagine in formato JPEG, PNG o WebP.');
-                if (previewEl) previewEl.classList.add('error');
-                return;
-            }
-
-            // Validazione dimensione (max 5MB)
-            if (file.size > PROFILE_PHOTO_MAX_BYTES) {
-                customAlert('La foto è troppo grande. Dimensione massima consentita: 5MB.');
-                if (previewEl) previewEl.classList.add('error');
-                return;
-            }
-
-            // Validazione passata, mostra preview
-            selectedProfilePhoto = file;
-            if (previewEl) {
-                previewEl.classList.remove('error');
-                previewEl.classList.add('has-photo');
-                const objectURL = URL.createObjectURL(file);
-                previewEl.innerHTML = `<img src="${escapeHtml(objectURL)}" alt="Anteprima foto profilo">`;
-            }
-        };
-
-        // --- Upload Foto Profilo per Registrazione ---
-        const uploadRegistrationPhoto = async (userId, file) => {
-            const filePath = `registration-photos/${userId}/foto`; // nome fisso: una sola foto per persona
-            const fileRef = sRef(filePath);
-            await uploadBytes(fileRef, file);
-            return await getDownloadURL(fileRef);
-        };
-
         // --- Funzioni di Gestione e Pulizia Cartelle Storage / Foto Registrazione ---
         const deleteFolderContents = async (path) => {
             try {
@@ -13442,7 +13408,9 @@ ${renderBottomNavigation()}
             }
         };
 
-        // Il link salvato nell'iscrizione lo scrive chi si registra: non va usato per cancellare.
+        // Foto di registrazione: non si caricano più (dal 19/12/2026 si verifica il telefono via SMS).
+        // Resta la pulizia di quelle di chi era già in attesa di convalida.
+        // Il link salvato nell'iscrizione lo scriveva chi si registrava: non va usato per cancellare.
         const deleteRegistrationPhotosForUser = async (userId) => {
             if (userId) await deleteFolderContents(`registration-photos/${userId}`);
             // Verifica: la cartella della foto deve risultare vuota. Restituisce i file rimasti.
@@ -18736,7 +18704,7 @@ ${renderBottomNavigation()}
                                 // 4. Not Taken in Charge (Non presa in carico)
                                 primaryActionButtonsHtml += `<button onclick="openNonPresaInCaricoModal('${escapeJsAttr(reportId)}')" class="btn btn-secondary" style="background-color: var(--warning); color: var(--bg-color);">Non presa in carico</button>`;
                                 // 5. Forward to Administrator (Inoltra all'amministratore)
-                                if (report.createdByUserType !== 'amministratore') {
+                                if (report.createdByUserType !== 'amministratore' && canReceiveReports('amministratore')) {
                                     primaryActionButtonsHtml += `<button onclick="forwardReportToAdmin('${escapeJsAttr(reportId)}')" class="btn btn-secondary" style="background-color: var(--accent-color-dark); color: white;">Inoltra all'amministratore</button>`;
                                 }
                             }
@@ -21280,7 +21248,7 @@ ${renderBottomNavigation()}
                         messageBox.style.display = 'block';
                     } else {
                         messageBox.className = 'message-box success';
-                        messageBox.textContent = photosToDelete.length
+                        messageBox.textContent = photosToDelete.some(p => p.url)
                             ? 'Stato di convalida aggiornato. Le foto di registrazione dei condomini convalidati sono state eliminate.'
                             : 'Stato di convalida aggiornato con successo!';
                         messageBox.style.display = 'block';
@@ -21380,7 +21348,8 @@ ${renderBottomNavigation()}
             });
         };
 
-        const openReassignmentModal = (reportId) => {
+        const openReassignmentModal = async (reportId) => {
+            await loadServicePermissions({ aggiorna: true });
             let reassignOptionsHtml = '';
             if (userProfile?.tipoUtente === 'adm') {
                 // Specific, sorted list for ADM
@@ -21485,6 +21454,7 @@ ${renderBottomNavigation()}
             showModal('Riassegna segnalazione', modalContent);
 
             const reassignSelect = document.getElementById('reassign-to');
+            [...reassignSelect.options].forEach(o => { if (o.value && !canReceiveReports(o.value)) o.remove(); });
             const contactSharingOption = document.getElementById('contact-sharing-option');
             const specificRecipientContainer = document.getElementById('specific-reassign-recipient-container');
 
@@ -44600,9 +44570,9 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                     officialNom = window.getOfficialImportNominativo({ id: userId, ...user }, user);
                 } catch (e) { }
 
-                const properties = user.properties || [];
+                const properties = user.proprieta || [];
                 const propertiesList = properties.length > 0
-                    ? properties.map(p => `<li>${escapeHtml(p.name)} - Gruppo: ${escapeHtml(p.group || 'N/D')} - Piano: ${escapeHtml(p.plan || 'N/D')}</li>`).join('')
+                    ? properties.map(p => `<li>${escapeHtml(p.interno || 'N/D')} - Gruppo: ${escapeHtml(p.gruppo || 'N/D')} - Piano: ${escapeHtml(p.piano ?? 'N/D')}</li>`).join('')
                     : '<li>Nessuna proprietà selezionata.</li>';
 
                 const detailsHtml = `
@@ -44636,6 +44606,7 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                                     <div style="margin-bottom: 1rem;">
                                         <strong style="color: var(--primary-text);">Telefono:</strong><br>
                                         <span style="color: var(--secondary-text);">${escapeHtml(user.telefono || 'N/D')}</span>
+                                        ${user.telefonoVerificato && italianMobile(user.telefono) === user.telefonoVerificato ? '<span class="badge status-chiusa" style="margin-left: 0.5rem;">Verificato via SMS</span>' : ''}
                                     </div>
                                     <div style="margin-bottom: 1rem;">
                                         <strong style="color: var(--primary-text);">Data Registrazione:</strong><br>
@@ -44958,6 +44929,11 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
             if (user && isRegistrationInProgress) {
                 // Registrazione in corso: il profilo non esiste ancora, non renderizzare l'app.
                 currentUser = user;
+                return;
+            }
+            if (!user && keepRegistrationForm) {
+                keepRegistrationForm = false;
+                currentUser = null;
                 return;
             }
             if (user) {
