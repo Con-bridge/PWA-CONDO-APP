@@ -1280,6 +1280,11 @@
             transition: color 0.2s ease;
         }
 
+        /* L'avviso resta sull'icona, anche con un nome lungo */
+        .nav-item .notification-badge {
+            right: calc(50% - 22px);
+        }
+
         .nav-item svg {
             width: 1.75rem;
             height: 1.75rem;
@@ -1287,7 +1292,9 @@
         }
 
         .nav-item span {
-            font-size: 0.75rem;
+            /* Sei voci ("Segnalazioni", "Assemblee") devono stare anche su 360 px */
+            font-size: clamp(0.64rem, 2.95vw, 0.75rem);
+            white-space: nowrap;
             font-weight: 500;
         }
 
@@ -1465,11 +1472,11 @@
 
         /* Numero dispari: l'ultimo occupa tutta la riga, alto come gli altri */
         @media (max-width: 1023px) {
-            .dashboard-grid:not(.dashboard-grid-menu) > .dashboard-item:last-child:nth-child(odd) {
+            .dashboard-grid:not(.dashboard-grid-menu) > .dashboard-item:last-child:nth-child(odd):not(:only-child) {
                 grid-column: 1 / -1;
             }
 
-            .dashboard-grid:not(.dashboard-grid-menu) > .dashboard-item:last-child:nth-child(odd) .dashboard-card {
+            .dashboard-grid:not(.dashboard-grid-menu) > .dashboard-item:last-child:nth-child(odd):not(:only-child) .dashboard-card {
                 aspect-ratio: 2.09 / 1;
             }
         }
@@ -3146,15 +3153,231 @@
         .modal-body div,
         .modal-body label,
         .modal-body form,
-        .modal-body span,
+        .modal-body span {
+            text-align: left;
+            white-space: normal;
+        }
+
+        /* I titoli seguono il blocco in cui stanno: centrati negli avvisi centrati */
         .modal-body h1,
         .modal-body h2,
         .modal-body h3,
         .modal-body h4,
         .modal-body h5,
         .modal-body h6 {
-            text-align: left;
+            text-align: inherit;
             white-space: normal;
+        }
+
+        /* Avvisi che si aprono da soli: a schermo intero, tutto centrato, senza la barra vuota in alto */
+        .modal-overlay.fullscreen-notification.cb-notice-modal .modal-header {
+            display: none;
+        }
+
+        .modal-overlay.fullscreen-notification.cb-notice-modal .modal-body {
+            padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)) !important;
+        }
+
+        .cb-notice {
+            --tint: var(--accent-color);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 0%;
+            min-height: 0;
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .cb-notice.danger {
+            --tint: var(--danger);
+        }
+
+        .cb-notice.warning {
+            --tint: var(--warning);
+        }
+
+        /* Alone del colore dell'avviso dietro l'icona */
+        .cb-notice::before {
+            content: '';
+            position: absolute;
+            top: -1rem;
+            left: -1rem;
+            right: -1rem;
+            height: 62%;
+            background: radial-gradient(ellipse at 50% 38%, var(--tint), transparent 68%);
+            opacity: 0.2;
+            pointer-events: none;
+        }
+
+        .cb-notice > * {
+            position: relative;
+        }
+
+        .modal-body .cb-notice,
+        .modal-body .cb-notice * {
+            text-align: center;
+        }
+
+        .cb-notice-brand {
+            flex-shrink: 0;
+            padding-bottom: 0.5rem;
+            line-height: 1.25;
+        }
+
+        .cb-notice-brand strong {
+            display: block;
+            color: var(--accent-color);
+            font-size: 1.15rem;
+            font-weight: 800;
+        }
+
+        .cb-notice-brand span {
+            color: var(--secondary-text);
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .cb-notice-main {
+            flex: 1 1 0%;
+            min-height: 0;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cb-notice-main > div {
+            width: 100%;
+            margin: auto 0;
+            padding: 0.75rem 0 1rem;
+        }
+
+        /* Icona in un riquadro arrotondato, come i pulsantoni */
+        .cb-notice-icon {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 104px;
+            height: 104px;
+            margin: 0 auto 1.35rem;
+            border-radius: 28px;
+            background: var(--surface-color);
+            color: var(--tint);
+            overflow: hidden;
+        }
+
+        .cb-notice-icon::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--tint);
+            opacity: 0.16;
+        }
+
+        .cb-notice-icon svg {
+            position: relative;
+            width: 54px;
+            height: 54px;
+        }
+
+        .cb-notice h2 {
+            margin: 0 0 0.45rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            line-height: 1.25;
+        }
+
+        .cb-notice-text {
+            max-width: 330px;
+            margin: 0 auto 1.35rem;
+            color: var(--secondary-text);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .cb-notice-card {
+            padding: 1.1rem 1rem;
+            margin-top: 0.75rem;
+            border-radius: var(--radius-lg);
+            background: var(--surface-color);
+            overflow-wrap: anywhere;
+        }
+
+        .cb-notice-tag {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 0.6rem;
+            padding: 0.22rem 0.8rem;
+            border: 1px solid var(--tint);
+            border-radius: 99px;
+            color: var(--tint);
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+
+        .cb-notice-card strong {
+            display: block;
+            font-size: 1.1rem;
+            font-weight: 700;
+            line-height: 1.35;
+        }
+
+        .cb-notice-card small {
+            display: block;
+            margin-top: 0.25rem;
+            color: var(--secondary-text);
+            font-size: 0.86rem;
+        }
+
+        .cb-notice-card p {
+            margin: 0.8rem 0 0;
+            padding: 0.75rem;
+            border-radius: var(--radius-md);
+            background: var(--surface-color-light);
+            font-size: 0.92rem;
+            line-height: 1.5;
+            white-space: pre-line;
+        }
+
+        .cb-notice-card .btn {
+            width: 100%;
+            margin-top: 0.9rem;
+        }
+
+        .cb-notice-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+        }
+
+        .cb-notice-done {
+            grid-column: 1 / -1;
+            margin-top: 0.9rem;
+            font-weight: 700;
+        }
+
+        .cb-notice-note {
+            margin: 1rem auto 0;
+            color: var(--secondary-text);
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+
+        /* Pulsanti affiancati: Chiudi a sinistra, l'azione a destra */
+        .cb-notice-actions {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
+            gap: 0.65rem;
+            padding-top: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .cb-notice-actions .btn {
+            width: 100%;
+            min-height: 50px;
         }
 
         .modal-body p {
@@ -4857,6 +5080,7 @@
         // isFullscreen: true = il contenuto gestisce da sé lo scorrimento; 'scorri' = scorre tutto il pannello.
         const showModal = (title, contentHtml, isFullscreen = false) => {
             modalContainer.classList.toggle('fullscreen-scroll', isFullscreen === 'scorri');
+            modalContainer.classList.toggle('cb-notice-modal', isFullscreen === 'avviso');
             modalBody.scrollTop = 0;
             modalTitle.innerHTML = title;
             modalBody.innerHTML = contentHtml;
@@ -8164,8 +8388,8 @@
         </a>
         <a href="#" onclick="navigateTo('segnalazioni', event)" class="nav-item ${currentPage === 'segnalazioni' ? 'active' : ''}">
     <span id="segnalazioni-notification-badge" class="notification-badge hidden"></span>
-    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12,2L13.09,8.26L22,9L13.09,9.74L12,16L10.91,9.74L2,9L10.91,8.26L12,2Z"/></svg>
-    <span>Segnala</span>
+    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+    <span>Segnalazioni</span>
 </a>
         <a href="#" onclick="navigateTo('solleciti_menu', event)" class="nav-item ${['solleciti_menu', 'solleciti_inviati', 'solleciti_ricevuti'].includes(currentPage) ? 'active' : ''}">
             <span id="solleciti-notification-badge" class="notification-badge hidden"></span>
@@ -8173,8 +8397,8 @@
             <span>Solleciti</span>
         </a>
         <a href="#" onclick="navigateTo('infoUtili', event)" class="nav-item ${currentPage === 'infoUtili' ? 'active' : ''}">
-            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M16.2,16.2L11,13V7H12.5V12.2L17,14.9L16.2,16.2Z" /></svg>
-            <span>Info</span>
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+            <span>Contatti</span>
         </a>
         <a href="#" onclick="navigateTo('profilo', event)" class="nav-item ${currentPage === 'profilo' ? 'active' : ''}">
             <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg>
@@ -8191,8 +8415,8 @@
     </a>` : ''}
     ${isServiceEnabledForCurrentUser('segnalazioni') ? `<a href="#" onclick="navigateTo('segnalazioni', event)" class="nav-item ${['segnalazioni', 'segnalazioni_crea', 'segnalazioni_ricevute', 'segnalazioni_utente'].includes(currentPage) ? 'active' : ''}">
     <span id="segnalazioni-notification-badge" class="notification-badge hidden"></span>
-    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12,2L13.09,8.26L22,9L13.09,9.74L12,16L10.91,9.74L2,9L10.91,8.26L12,2Z"/></svg>
-    <span>Segnala</span>
+    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+    <span>Segnalazioni</span>
 </a>` : ''}
     ${['adm', 'amministratore', 'consigliere', 'condomino', 'fornitore', 'custode'].includes(userProfile?.tipoUtente) ? `<a href="#" onclick="navigateTo('solleciti_menu', event)" class="nav-item ${['solleciti_menu', 'solleciti_inviati', 'solleciti_ricevuti'].includes(currentPage) ? 'active' : ''}">
     <span id="solleciti-notification-badge" class="notification-badge hidden"></span>
@@ -8217,7 +8441,7 @@
             const dashboardItemsHtml = [];
 
             const outside = admOutsideCondos(); // bacheca, segnalazioni ecc. appartengono a un condominio
-            if (!outside && isServiceEnabledForCurrentUser('bacheca') && userProfile?.tipoUtente !== 'fornitore') {
+            if (!outside && isServiceEnabledForCurrentUser('bacheca')) {
                 dashboardItemsHtml.push(`
         <div onclick="navigateTo('bacheca')" class="dashboard-item">
             <div class="dashboard-card" style="position: relative;">
@@ -20177,13 +20401,13 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         `;
 
         const viewReportDetail = (reportId, destinationPage = 'segnalazioni_utente') => {
-            hideModal(); // Chiude il modale di notifica
-            navigateTo(destinationPage);
+            // Prima si chiude l'avviso, poi si cambia pagina: altrimenti il ritorno nella cronologia riporta alla Home.
+            closeModalThen(() => navigateTo(destinationPage));
 
             setTimeout(() => {
                 // --- MODIFICA INIZIO: Utilizzo di onSnapshot per il dettaglio real-time ---
                 // Apriamo subito il modale con un messaggio di caricamento.
-                showModal('Caricamento dettaglio...', '<p style="color:var(--secondary-text);">Caricamento...</p>');
+                showModal('Segnalazione', '<p style="color:var(--secondary-text);">Caricamento...</p>', 'scorri');
 
                 // Rimuoviamo eventuali listener precedenti per sicurezza.
                 if (reportDetailListener) {
@@ -20198,7 +20422,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         const reportId = reportDoc.id; // Prendiamo l'ID dal documento
 
                         // Aggiorniamo il titolo del modale e il suo contenuto
-                        modalTitle.textContent = `Dettaglio Segnalazione ${report.reportNumber || ''}`;
+                        modalTitle.textContent = `Segnalazione ${report.reportNumber || ''}`;
                         modalBody.innerHTML = renderReportCardHTML(report, reportId);
                     } else {
                         // Se la segnalazione viene eliminata mentre il modale è aperto
@@ -20215,114 +20439,57 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
         window.viewReportDetail = viewReportDetail;
 
+        // Avviso a schermo intero, tutto centrato: condominio, icona, titolo, testo, schede e pulsanti in basso.
+        // color: 'danger' (urgente), 'warning' (attenzione) o '' (verde dell'app).
+        const NOTICE_ICONS = {
+            alert: 'M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z',
+            bell: 'M12,22A2,2 0 0,0 14,20H10A2,2 0 0,0 12,22M18,16V11C18,7.93 16.36,5.36 13.5,4.68V4A1.5,1.5 0 0,0 12,2.5A1.5,1.5 0 0,0 10.5,4V4.68C7.63,5.36 6,7.92 6,11V16L4,18V19H20V18L18,16Z',
+            report: 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
+            back: 'M10,9V5L3,12L10,19V14.9C15,14.9 18.5,16.5 21,20C20,15 17,10 10,9Z',
+            users: 'M15,14C12.33,14 7,15.33 7,18V20H23V18C23,15.33 17.67,14 15,14M6,10V7H4V10H1V12H4V15H6V12H9V10M15,12A4,4 0 0,0 19,8A4,4 0 0,0 15,4A4,4 0 0,0 11,8A4,4 0 0,0 15,12Z',
+            vote: 'M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M10,17L5,12L6.41,10.59L10,14.17L17.59,6.58L19,8L10,17Z'
+        };
+        const NOTICE_CLOSE_BTN = '<button type="button" onclick="hideModal()" class="btn btn-secondary">Chiudi</button>';
+        const noticeHtml = ({ color = '', icon = 'alert', title, text, cardsHtml = '', actionsHtml = NOTICE_CLOSE_BTN }) => `
+            <div class="cb-notice ${escapeHtml(color)}">
+                <div class="cb-notice-brand"><strong>Con-bridge</strong>${activeCondo?.nome ? `<span>${escapeHtml(activeCondo.nome)}</span>` : ''}</div>
+                <div class="cb-notice-main"><div>
+                    <div class="cb-notice-icon"><svg fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="${escapeHtml(NOTICE_ICONS[icon])}"/></svg></div>
+                    <h2>${escapeHtml(title)}</h2>
+                    <p class="cb-notice-text">${escapeHtml(text)}</p>
+                    ${cardsHtml}
+                </div></div>
+                <div class="cb-notice-actions">${actionsHtml}</div>
+            </div>`;
+        const showNotice = (notice) => showModal('', noticeHtml(notice), 'avviso');
+        // Avviso su una o più segnalazioni [{ id, report, detail, note }]: con una sola il pulsante sta in basso.
+        const showReportNotice = (page, reports, notice) => {
+            const openBtn = (id, label = 'Visualizza segnalazione') => `<button type="button" onclick="viewReportDetail('${escapeJsAttr(id)}', '${escapeJsAttr(page)}')" class="btn btn-primary">${escapeHtml(label)}</button>`;
+            showNotice({
+                ...notice,
+                cardsHtml: reports.map(({ id, report, detail, note }) => `
+                    <div class="cb-notice-card">
+                        <span class="cb-notice-tag">${escapeHtml(report.reportNumber || 'N/A')}</span>
+                        <strong>${escapeHtml(report.title || 'Senza titolo')}</strong>
+                        <small>${escapeHtml(detail)}</small>
+                        ${note ? `<p>${escapeHtml(note)}</p>` : ''}
+                        ${reports.length > 1 ? openBtn(id) : ''}
+                    </div>`).join(''),
+                actionsHtml: NOTICE_CLOSE_BTN + (reports.length === 1 ? openBtn(reports[0].id, 'Visualizza') : '')
+            });
+        };
+
         const showNewReceivedReportModal = (notifications) => {
             if (!notifications || notifications.length === 0) return;
 
-            const firstNotification = notifications[0];
-            const mainTitle = firstNotification.title || "Hai ricevuto una Segnalazione!";
-            const mainSubtitle = firstNotification.subtitle || "Presta attenzione.";
-
-            const reportCardHtml = notifications.map(notification => {
-                const doc = notification.doc;
-                const report = doc.data();
-                const reportNumber = report.reportNumber || 'N/A';
-                const creator = report.createdBy || 'Utente sconosciuto';
-
-                return `
-                    <div style="background-color: var(--surface-color-light); border-radius: var(--radius-md); padding: 1rem; margin-bottom: 1rem;">
-                        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
-                            <div style="background-color: var(--danger); color: white; padding: 0.5rem 1rem; border-radius: var(--radius-sm); font-weight: 700; font-size: 0.9rem;">
-                               ${escapeHtml(reportNumber)}
-                            </div>
-                            <div style="font-size: 0.9rem; color: var(--secondary-text);">
-                                Inviata da: <strong>${escapeHtml(creator)}</strong>
-                            </div>
-                        </div>
-                        <button onclick="viewReportDetail('${escapeJsAttr(doc.id)}', 'segnalazioni_ricevute')" class="btn btn-primary" style="width: 100%;">
-                            Visualizza segnalazione
-                        </button>
-                    </div>
-                `;
-            }).join('');
-
-            const modalBodyContent = `
-               <div style="text-align: center;">
-                  <div style="width: 64px; height: 64px; margin: 0 auto 1.5rem; background: var(--danger); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="white" viewBox="0 0 24 24" style="width: 32px; height: 32px;">
-                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-                    </svg>
-                  </div>
-                  <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.75rem;">${escapeHtml(mainTitle)}</h2>
-                  <p style="color: var(--secondary-text); font-size: 1rem; max-width: 400px; margin: 0 auto 1.5rem; text-align: center;">
-                    ${escapeHtml(mainSubtitle)}
-                  </p>
-                </div>
-                <div style="max-height: 30vh; overflow-y: auto; scrollbar-gutter: stable both-edges;">
-                  ${reportCardHtml}
-                </div>
-                <button onclick="hideModal()" class="btn btn-secondary" style="width: 100%; margin-top: 1.5rem;">
-                  Chiudi
-                </button>
-            `;
-
-            showModal('', modalBodyContent, false);
+            const { title, subtitle } = notifications[0];
+            showReportNotice('segnalazioni_ricevute', notifications.map(({ doc }) => ({ id: doc.id, report: doc.data(), detail: `Inviata da ${doc.data().createdBy || 'utente sconosciuto'}` })),
+                { icon: 'report', title: title || 'Hai ricevuto una segnalazione', text: subtitle || 'Controllala appena puoi.' });
         };
 
-        const showReturnedReportsModal = (returnedReports) => {
-            const reportsListHtml = returnedReports.map(doc => {
-                const report = doc.data();
-                const reportNumber = report.reportNumber || 'N/A';
-                const title = report.title || 'Senza titolo';
-                const returnReason = report.returnReason || 'Nessun motivo specificato';
-
-                return `
-                    <div class="card" style="margin-bottom: 1rem; padding: 1rem; background: var(--surface-color-light);">
-                        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
-                            <div style="background: var(--warning); color: var(--bg-color); padding: 0.5rem 1rem; border-radius: var(--radius-sm); font-weight: 700;">
-                                ${escapeHtml(reportNumber)}
-                            </div>
-                            <div style="flex: 1;">
-                                <div style="font-weight: 600; font-size: 1.1rem; margin-bottom: 0.25rem;">${escapeHtml(title)}</div>
-                                <div style="color: var(--secondary-text); font-size: 0.9rem;">Non presa in carico</div>
-                            </div>
-                        </div>
-                        <div style="background: var(--surface-color); padding: 0.75rem; border-radius: var(--radius-sm); margin-top: 0.5rem;">
-                            <div style="font-weight: 600; margin-bottom: 0.25rem; color: var(--warning);">Motivo:</div>
-                            <div style="color: var(--primary-text);">${escapeHtml(returnReason)}</div>
-                        </div>
-                        <div style="margin-top: 0.75rem; text-align: center;">
-                            <button onclick="viewReportDetail('${escapeJsAttr(doc.id)}', 'segnalazioni_utente')" class="btn btn-primary" style="width: 100%;">
-                                Visualizza segnalazione
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            const modalContent = `
-                <div style="text-align: center; margin-bottom: 1.5rem;">
-                    <div style="width: 80px; height: 80px; margin: 0 auto 1rem; background: var(--warning); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-                        <svg fill="white" viewBox="0 0 24 24" style="width: 48px; height: 48px;">
-                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
-                        </svg>
-                    </div>
-                    <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem;">Segnalazione non presa in carico</h2>
-                    <p style="color: var(--secondary-text); font-size: 1rem; text-align: center;">
-                        Ti è stata restituita una segnalazione
-                    </p>
-                </div>
-                <div style="flex: 1; overflow-y: auto; margin-bottom: 1rem;">
-                    ${reportsListHtml}
-                </div>
-                <div style="text-align: center;">
-                    <button onclick="hideModal()" class="btn btn-secondary" style="width: 100%; max-width: 400px;">
-                        Chiudi
-                    </button>
-                </div>
-            `;
-
-            showModal('', modalContent, true);
-        };
+        const showReturnedReportsModal = (returnedReports) => showReportNotice('segnalazioni_utente',
+            returnedReports.map(doc => ({ id: doc.id, report: doc.data(), detail: 'Motivo', note: doc.data().returnReason || 'Nessun motivo specificato' })),
+            { color: 'warning', icon: 'back', title: 'Segnalazione non presa in carico', text: 'Ti è stata restituita una segnalazione.' });
 
         const loadUserReports = () => {
             const activeContainer = document.getElementById('user-reports-active');
@@ -22728,8 +22895,8 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         if (change.type === 'added') {
                             notificationDetails = {
                                 doc: reportDoc,
-                                title: "Hai ricevuto una Segnalazione!",
-                                subtitle: "Presta attenzione."
+                                title: "Hai ricevuto una segnalazione",
+                                subtitle: "Controllala appena puoi."
                             };
                         } else if (change.type === 'modified') {
                             const lastUpdate = reportData.updates && reportData.updates.length > 0 ? reportData.updates[reportData.updates.length - 1] : null;
@@ -22739,13 +22906,13 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                                 if (lastUpdate.text.includes('Riassegnato a:') || lastUpdate.text.includes('Inoltrato a:')) {
                                     notificationDetails = {
                                         doc: reportDoc,
-                                        title: "Nuova Segnalazione Assegnata!",
+                                        title: "Nuova segnalazione assegnata",
                                         subtitle: "Ti è stata assegnata o inoltrata una segnalazione."
                                     };
                                 } else if (lastUpdate.text.includes('Utente ha riaperto il ticket.')) {
                                     notificationDetails = {
                                         doc: reportDoc,
-                                        title: "Segnalazione Riaperta!",
+                                        title: "Segnalazione riaperta",
                                         subtitle: "Una segnalazione è stata riaperta dal richiedente."
                                     };
                                 } else {
@@ -22753,7 +22920,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                                     // Questo cattura qualsiasi altro aggiornamento (es. un commento dal mittente)
                                     notificationDetails = {
                                         doc: reportDoc,
-                                        title: "Aggiornamento sulla Segnalazione!",
+                                        title: "Segnalazione aggiornata",
                                         subtitle: `L'utente ${lastUpdate.by} ha aggiunto un aggiornamento.`
                                     };
                                 }
@@ -35587,55 +35754,16 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
             const pointDisplayNum = window.getPointDisplayNumber ? window.getPointDisplayNumber(agenda, pointIndex >= 0 ? pointIndex : 0) : `${pointIndex >= 0 ? pointIndex + 1 : ''}`;
             const cleanTitle = window.cleanPointTitle ? window.cleanPointTitle(agendaItem.title) : (agendaItem.title || 'Punto all\'Ordine del Giorno');
 
-            let scopeBadgeHtml = '';
-            if (isGroupScope) {
-                scopeBadgeHtml = `<span class="badge" style="background:#78350F; color:#FEF3C7; border:1.5px solid #F59E0B; font-weight:800; font-size:0.78rem; padding:0.3rem 0.65rem; border-radius:6px; display:inline-flex; align-items:center; gap:0.35rem; max-width:100%; word-break:break-word;">${THEME_ICONS.layers(14)} Cond. Parziale: ${escapeHtml(targetGroup)}</span>`;
-            } else {
-                scopeBadgeHtml = `<span class="badge" style="background:var(--surface-color-light); color:var(--secondary-text); font-weight:700; font-size:0.78rem; padding:0.3rem 0.65rem; border-radius:6px; display:inline-flex; align-items:center; gap:0.35rem; border:1px solid rgba(255,255,255,0.08);">${THEME_ICONS.building(16)} Intero Condominio</span>`;
-            }
-
-            const modalContent = `
-                <div class="space-y-4" style="text-align: center; padding: 0.25rem 0;">
-                    <!-- Indicatore visivo / icona di votazione avviata in tempo reale -->
-                    <div style="display: flex; justify-content: center; align-items: center; margin-bottom: 0.5rem;">
-                        <div style="position: relative; width: 62px; height: 62px; border-radius: 50%; background: rgba(16, 185, 129, 0.12); border: 2px solid #10B981; display: flex; align-items: center; justify-content: center; color: #10B981; box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);">
-                            <span style="position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 50%; background: #10B981; border: 2px solid var(--surface-color); animation: pulse 1.2s infinite;"></span>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M9 11l3 3L22 4"></path>
-                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                            </svg>
-                        </div>
-                    </div>
-
-                    <!-- Numero e Titolo del punto OdG avviato -->
-                    <div style="text-align: center !important; display: flex; flex-direction: column; align-items: center;">
-                        <div style="font-size: 0.78rem; font-weight: 800; color: #10B981; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 0.35rem; text-align: center !important; width: 100%;">
-                            VOTAZIONE IN CORSO
-                        </div>
-                        <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--primary-text); margin: 0; line-height: 1.35; word-break: break-word; text-align: center !important; width: 100%;">
-                            ${pointDisplayNum ? `Punto ${escapeHtml(pointDisplayNum)}: ` : ''}${escapeHtml(cleanTitle)}
-                        </h3>
-                    </div>
-
-                    <!-- Badge dell'Ambito (Intero Condominio o Condominio Parziale) -->
-                    <div style="display: flex; justify-content: center; align-items: center; margin: 0.4rem 0; width: 100%;">
-                        ${scopeBadgeHtml}
-                    </div>
-
-                    <!-- Breve messaggio esplicativo -->
-                    <p style="color: var(--secondary-text); font-size: 0.85rem; line-height: 1.45; margin: 0 auto; max-width: 330px; text-align: center !important;">
-                        La votazione per questo punto è stata avviata in tempo reale. Raggiungi la scheda del punto nella stanza per esprimere direttamente il tuo voto personale ed eventuali deleghe.
-                    </p>
-
-                    <!-- Pulsante di Azione: VAI -->
-                    <div style="margin-top: 1.1rem; padding-top: 0.85rem; border-top: 1px solid var(--surface-color-light);">
-                        <button type="button" id="btn-banner-go-to-point" onclick="window.scrollToAndHighlightOdgPoint('${escapeJsAttr(agendaItem.id)}')" class="btn" style="width: 100%; height: 46px; background: #10B981; color: white; font-weight: 800; font-size: 0.95rem; border-radius: 8px; border: none; display: flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4); transition: transform 0.15s ease;">
-                            <span>VAI</span>
-                        </button>
-                    </div>
-                </div>
-            `;
-            showModal('Votazione aperta', modalContent, false);
+            showNotice({
+                icon: 'vote', title: 'Votazione aperta', text: 'Vai al punto per esprimere il tuo voto e quello delle eventuali deleghe.',
+                cardsHtml: `
+                    <div class="cb-notice-card">
+                        ${pointDisplayNum ? `<span class="cb-notice-tag">Punto ${escapeHtml(pointDisplayNum)}</span>` : ''}
+                        <strong>${escapeHtml(cleanTitle)}</strong>
+                        <small>${escapeHtml(isGroupScope ? `Condominio parziale: ${targetGroup}` : 'Intero condominio')}</small>
+                    </div>`,
+                actionsHtml: NOTICE_CLOSE_BTN + `<button type="button" id="btn-banner-go-to-point" onclick="window.scrollToAndHighlightOdgPoint('${escapeJsAttr(agendaItem.id)}')" class="btn btn-primary">Vai al voto</button>`
+            });
         };
         window.showLiveVotingNotificationModal = showLiveVotingNotificationModal;
         window.showLiveVotingModal = showLiveVotingNotificationModal;
@@ -43845,15 +43973,11 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
                     modalActionsEl.classList.remove('proxy-actions-pending');
                     if (newStatus === 'accepted') {
                         modalActionsEl.innerHTML = `
-                            <div style="background-color: #10B981; color: white; padding: 0.55rem 0.75rem; font-weight: 700; border-radius: 8px; font-size: 0.85rem; width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.35rem; box-sizing: border-box;">
-                                ${THEME_ICONS.check(15, 2.4)} Accettata ✓
-                            </div>
+                            <div class="cb-notice-done" style="color: var(--accent-color);">✓ Accettata</div>
                         `;
                     } else {
                         modalActionsEl.innerHTML = `
-                            <div style="background-color: var(--danger, #EF4444); color: white; padding: 0.55rem 0.75rem; font-weight: 700; border-radius: 8px; font-size: 0.85rem; width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.35rem; box-sizing: border-box;">
-                                ${THEME_ICONS.cross(15, 2.4)} Rifiutata ✕
-                            </div>
+                            <div class="cb-notice-done" style="color: var(--danger);">✕ Rifiutata</div>
                         `;
                     }
 
@@ -43868,7 +43992,7 @@ Il delegato dovrà esibirla all'amministratore all'ingresso dell'assemblea per l
                         }
                         const statusHeaderMsg = document.getElementById('proxy-modal-header-msg');
                         if (statusHeaderMsg) {
-                            statusHeaderMsg.innerHTML = `<div style="color: #10B981; font-weight: 700; font-size: 0.88rem; margin-top: 0.35rem; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">${THEME_ICONS.check(15, 2.4)} Tutte le deleghe per questa assemblea sono state gestite.</div>`;
+                            statusHeaderMsg.textContent = 'Hai risposto a tutte le deleghe di questa assemblea.';
                         }
                     }
                 } else {
@@ -43931,7 +44055,6 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
             window.lastNotifiedProxyKey = pendingKeys;
 
             const isMultiple = proxies.length > 1;
-            const modalTitleText = isMultiple ? `Deleghe di Voto Ricevute (${proxies.length})` : 'Delega di Voto Ricevuta';
 
             const cardsHtml = proxies.map(proxy => {
                 const proxyId = proxy.id || proxy.delegatorId;
@@ -43943,91 +44066,41 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                 let actionContentHtml = '';
                 if (handledStatus === 'accepted') {
                     actionContentHtml = `
-                        <div style="background-color: #10B981; color: white; padding: 0.55rem 0.75rem; font-weight: 700; border-radius: 8px; font-size: 0.85rem; width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.35rem; box-sizing: border-box;">
-                            ${THEME_ICONS.check(15, 2.4)} Accettata ✓
-                        </div>
+                        <div class="cb-notice-done" style="color: var(--accent-color);">✓ Accettata</div>
                     `;
                 } else if (handledStatus === 'rejected') {
                     actionContentHtml = `
-                        <div style="background-color: var(--danger, #EF4444); color: white; padding: 0.55rem 0.75rem; font-weight: 700; border-radius: 8px; font-size: 0.85rem; width: 100%; display: flex; align-items: center; justify-content: center; gap: 0.35rem; box-sizing: border-box;">
-                            ${THEME_ICONS.cross(15, 2.4)} Rifiutata ✕
-                        </div>
+                        <div class="cb-notice-done" style="color: var(--danger);">✕ Rifiutata</div>
                     `;
                 } else {
                     actionContentHtml = `
-                        <div id="proxy-actions-${escapeHtml(proxyId)}" class="proxy-actions-pending" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; margin-top: 0.35rem;">
-                            <button type="button" onclick="respondToProxy('${escapeJsAttr(assemblyId)}', '${escapeJsAttr(proxyId)}', 'rejected')" class="btn" style="background-color: var(--danger, #EF4444); color: white; font-weight: 700; width: 100%; padding: 0.6rem 0.35rem; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 0.35rem; border-radius: 8px; border: none; cursor: pointer; white-space: nowrap;">
-                                 RIFIUTA
-                            </button>
-                            <button type="button" onclick="respondToProxy('${escapeJsAttr(assemblyId)}', '${escapeJsAttr(proxyId)}', 'accepted')" class="btn btn-primary" style="font-weight: 700; width: 100%; padding: 0.6rem 0.35rem; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 0.35rem; border-radius: 8px; cursor: pointer; white-space: nowrap;">
-                                 ACCETTA
-                            </button>
+                        <div id="proxy-actions-${escapeHtml(proxyId)}" class="proxy-actions-pending cb-notice-pair">
+                            <button type="button" onclick="respondToProxy('${escapeJsAttr(assemblyId)}', '${escapeJsAttr(proxyId)}', 'rejected')" class="btn btn-danger-solid">Rifiuta</button>
+                            <button type="button" onclick="respondToProxy('${escapeJsAttr(assemblyId)}', '${escapeJsAttr(proxyId)}', 'accepted')" class="btn btn-primary">Accetta</button>
                         </div>
                     `;
                 }
 
                 return `
-                    <div id="proxy-card-${escapeHtml(proxyId)}" style="background: var(--surface-color-light); border: 1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius: 10px; padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 0.45rem;">
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;">
-                            <div style="min-width: 0;">
-                                <div style="font-weight: 700; font-size: 0.95rem; color: var(--primary-text); line-height: 1.3;">
-                                    ${escapeHtml(delegatorName)}
-                                </div>
-                                ${delegatorUnit ? `
-                                <div style="font-size: 0.8rem; color: var(--secondary-text); margin-top: 0.15rem;">
-                                    Unità: <strong style="color: var(--primary-text);">${escapeHtml(delegatorUnit)}</strong>
-                                </div>
-                                ` : ''}
-                            </div>
-                            <div style="text-align: right; flex-shrink: 0;">
-                                <span style="display: inline-block; background: rgba(245, 158, 11, 0.15); color: var(--warning, #F59E0B); font-weight: 800; font-size: 0.85rem; padding: 0.2rem 0.55rem; border-radius: 6px;">
-                                    ${millesimi} ‰
-                                </span>
-                            </div>
-                        </div>
+                    <div id="proxy-card-${escapeHtml(proxyId)}" class="cb-notice-card">
+                        <span class="cb-notice-tag">${millesimi} ‰</span>
+                        <strong>${escapeHtml(delegatorName)}</strong>
+                        ${delegatorUnit ? `<small>Unità ${escapeHtml(delegatorUnit)}</small>` : ''}
                         ${actionContentHtml}
                     </div>
                 `;
             }).join('');
 
-            const modalContent = `
-                <div style="display: flex; flex-direction: column; gap: 0.75rem; text-align: center;">
-                    <div>
-                        <div style="font-size: 0.82rem; color: var(--accent-color); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; gap: 0.35rem;">
-                            ${THEME_ICONS.handshake(16)} DELEGHE RICEVUTE
-                        </div>
-                        <h3 style="font-size: 1.15rem; font-weight: 700; margin: 0.25rem 0 0.15rem 0; color: var(--primary-text);">
-                            ${escapeHtml(assemblyTitle || 'Assemblea')}
-                        </h3>
-                        <div id="proxy-modal-header-msg" style="color: var(--secondary-text); font-size: 0.85rem; line-height: 1.35;">
-                            ${isMultiple
-                                ? `Hai ricevuto <strong>${escapeHtml(proxies.length)} deleghe di voto</strong> per questa assemblea. Puoi accettarle o rifiutarle singolarmente:`
-                                : `Hai ricevuto una delega di voto per questa assemblea. Puoi accettarla o rifiutarla:`
-                            }
-                        </div>
-                    </div>
-
-                    <div id="proxy-modal-list" style="max-height: 55vh; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 0.65rem; padding: 0.15rem 0.25rem; text-align: left;">
-                        ${cardsHtml}
-                    </div>
-
-                    <div style="background: rgba(245, 158, 11, 0.09); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 0.65rem 0.75rem; text-align: left; font-size: 0.78rem; line-height: 1.4; color: var(--primary-text);">
-                        <strong style="color: #F59E0B; display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.2rem;">
-                            ${THEME_ICONS.alertWarning(15)} PROMEMORIA (Art. 67 disp. att. c.c.):
-                        </strong>
-                        <span>Ricordati di farti consegnare dal delegante la delega cartacea firmata in originale e di esibirla all'amministratore all'ingresso dell'assemblea. La tua rappresentanza sarà attiva solo dopo la convalida dell'amministratore.</span>
-                    </div>
-
-                    <div style="margin-top: 0.25rem; width: 100%;">
-                        <button id="proxy-modal-close-btn" type="button" onclick="hideModal()" class="btn btn-secondary" style="width: 100%; padding: 0.65rem; font-weight: 700; border-radius: 8px; justify-content: center;">
-                            Chiudi
-                        </button>
-                    </div>
-                </div>
-            `;
-
             window._isProxyModalOpen = true;
-            showModal(modalTitleText, modalContent, false);
+            showNotice({
+                icon: 'vote', title: isMultiple ? `Hai ricevuto ${proxies.length} deleghe` : 'Hai ricevuto una delega',
+                text: assemblyTitle || 'Assemblea',
+                cardsHtml: `
+                    <p id="proxy-modal-header-msg" class="cb-notice-note" style="margin-top: -0.75rem;">${isMultiple ? 'Accettale o rifiutale una per una.' : 'Puoi accettarla o rifiutarla.'}</p>
+                    <div id="proxy-modal-list">${cardsHtml}</div>
+                    <p class="cb-notice-note">Fatti dare la delega cartacea firmata in originale e mostrala all'amministratore all'ingresso: vale solo dopo la sua convalida (art. 67 disp. att. c.c.).</p>`,
+                actionsHtml: '<button id="proxy-modal-close-btn" type="button" onclick="hideModal()" class="btn btn-secondary">Chiudi</button>'
+            });
         };
         window.showProxyNotificationModal = showProxyNotificationModal;
 
@@ -44644,24 +44717,12 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
         window.handleFornitoreResolution = handleFornitoreResolution;
 
         const showSupervisorWarningForConsigliere = () => {
-            const modalContent = `
-                <div style="text-align: center;">
-                    <svg fill="currentColor" viewBox="0 0 24 24" class="access-denied-icon" style="color: var(--warning);">
-                        <path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2V7h2v4z"/>
-                    </svg>
-                    <p style="color: var(--secondary-text); margin-bottom: 1.5rem; line-height: 1.6; text-align: center;">
-    Stai per accedere alle funzioni riservate ai supervisori: modificano i dati del condominio.
-</p>
-<p style="color: var(--secondary-text); margin-bottom: 1.5rem; line-height: 1.6; text-align: center;">
-    <strong>Procedi con cautela</strong>
-</p>
-                        <div class="flex gap-4" style="justify-content: center;">
-                        <button onclick="hideModal()" class="btn btn-secondary">Annulla</button>
-                        <button onclick="hideModal(true); navigateTo('gestioneGruppi');" class="btn btn-primary">Procedi</button>
-                    </div>
-                </div>
-            `;
-            showModal('<span style="display:block; text-align:center; width:100%; padding-left:32px;">Attenzione!</span>', modalContent);
+            showNotice({
+                color: 'warning', icon: 'report', title: 'Attenzione',
+                text: 'Stai per accedere alle funzioni riservate ai supervisori: modificano i dati del condominio. Procedi con cautela.',
+                actionsHtml: `<button type="button" onclick="hideModal()" class="btn btn-secondary">Annulla</button>
+                    <button type="button" onclick="hideModal(true); navigateTo('gestioneGruppi');" class="btn btn-primary">Procedi</button>`
+            });
         };
 
         const deletePoll = async (pollId) => {
@@ -44815,40 +44876,22 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                 existingModal.remove();
             }
 
-            const usersList = pendingUsers.map(user =>
-                `<div style="padding: 0.75rem; border-bottom: 1px solid var(--surface-color-light); display: flex; align-items: center; gap: 0.75rem;">
-                    <div style="flex-grow: 1;">
-                        <strong>${escapeHtml(user.cognome)} ${escapeHtml(user.nome)}</strong><br>
-                        <span style="font-size: 0.9rem; color: var(--secondary-text);">${escapeHtml(user.email)}</span><br>
-                        <span style="font-size: 0.9rem; color: var(--secondary-text);">Tel: ${escapeHtml(user.telefono || 'N/D')}</span>
-                    </div>
-                    <button onclick="showUserDetails('${escapeJsAttr(user.id)}')" class="btn-icon" aria-label="Visualizza dettagli" title="Visualizza dettagli" style="flex-shrink: 0;">
-                        <svg fill="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
-                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
-                        </svg>
-                    </button>
-                </div>`
-            ).join('');
-
+            const one = pendingUsers.length === 1;
             const modalHtml = `
-                <div id="pending-users-modal" class="modal-overlay" style="z-index: 3000;">
-                    <div class="modal-content" style="max-width: 450px;">
-                        <div class="modal-header">
-                            <h3 class="modal-title">Nuovi utenti</h3>
-                            <button class="modal-close-btn" onclick="closePendingUsersModal()" aria-label="Chiudi" title="Chiudi"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-                        </div>
-                        <div class="modal-body">
-                            <p style="margin-bottom: 1rem; color: var(--secondary-text);">
-                                ${pendingUsers.length === 1 ? 'C\'è un nuovo utente' : `Ci sono ${escapeHtml(pendingUsers.length)} nuovi utenti`} in attesa di approvazione:
-                            </p>
-                            <div style="max-height: 300px; overflow-y: auto; margin-bottom: 1.5rem;">
-                                ${usersList}
-                            </div>
-                            <button onclick="goToApprovalSection()" class="btn btn-primary w-full">
-                                Vai alla Sezione approvazioni
-                            </button>
-                        </div>
-                    </div>
+                <div id="pending-users-modal" class="modal-overlay fullscreen-notification cb-notice-modal" role="dialog" aria-modal="true" aria-label="Nuovi utenti" style="z-index: 3000;">
+                    <div class="modal-content"><div class="modal-body">${noticeHtml({
+                        icon: 'users', title: one ? 'C\'è un nuovo utente' : `Ci sono ${pendingUsers.length} nuovi utenti`,
+                        text: one ? 'Attende la tua approvazione per entrare.' : 'Attendono la tua approvazione per entrare.',
+                        cardsHtml: pendingUsers.map(user => `
+                            <div class="cb-notice-card">
+                                <strong>${escapeHtml(user.cognome)} ${escapeHtml(user.nome)}</strong>
+                                <small>${escapeHtml(user.email)}</small>
+                                <small>Tel. ${escapeHtml(user.telefono || 'N/D')}</small>
+                                <button type="button" onclick="showUserDetails('${escapeJsAttr(user.id)}')" class="btn btn-secondary">Dettagli</button>
+                            </div>`).join(''),
+                        actionsHtml: `<button type="button" onclick="closePendingUsersModal()" class="btn btn-secondary">Chiudi</button>
+                            <button type="button" onclick="goToApprovalSection()" class="btn btn-primary">Approvazioni</button>`
+                    })}</div></div>
                 </div>
             `;
 
@@ -45087,58 +45130,9 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
             });
         };
 
-        const showUrgentReportsModal = (urgentReports) => {
-            const reportsListHtml = urgentReports.map(doc => {
-                const report = doc.data();
-                const reportNumber = report.reportNumber || 'N/A';
-                const title = report.title || 'Senza titolo';
-                const creator = report.createdBy || 'Utente sconosciuto';
-
-                return `
-                <div class="card" style="margin-bottom: 1rem; padding: 1rem; background: var(--surface-color-light);">
-                    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
-                        <div style="background: var(--danger); color: white; padding: 0.5rem 1rem; border-radius: var(--radius-sm); font-weight: 700;">
-                            ${escapeHtml(reportNumber)}
-                        </div>
-                        <div style="flex: 1;">
-                            <div style="font-weight: 600; font-size: 1.1rem; margin-bottom: 0.25rem;">${escapeHtml(title)}</div>
-                            <div style="color: var(--secondary-text); font-size: 0.9rem;">Sollecito inviato da: <strong>${escapeHtml(creator)}</strong></div>
-                        </div>
-                    </div>
-                    <div style="margin-top: 0.75rem; text-align: center;">
-                        <button onclick="viewReportDetail('${escapeJsAttr(doc.id)}', 'solleciti_ricevuti')" class="btn btn-primary" style="width: 100%;">
-                            Visualizza Segnalazione
-                        </button>
-                    </div>
-                </div>
-            `;
-            }).join('');
-
-            const modalContent = `
-            <div style="text-align: center; margin-bottom: 1.5rem;">
-                <div style="width: 80px; height: 80px; margin: 0 auto 1rem; background: var(--danger); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-                    <svg fill="white" viewBox="0 0 24 24" style="width: 48px; height: 48px; animation: ring 1.5s ease-out infinite;">
-                        <path d="M20,15.5C20,14.7 20.3,14 20.8,13.4L21.5,12.7C22.2,12 22.2,10.9 21.5,10.2L20.8,9.5C20.3,9 20,8.3 20,7.5V6C20,4.9 19.1,4 18,4H16.5C15.7,4 15,3.7 14.4,3.2L13.7,2.5C13,1.8 11.9,1.8 11.2,2.5L10.5,3.2C10,3.7 9.3,4 8.5,4H7C5.9,4 5,4.9 5,6V7.5C5,8.3 4.7,9 4.2,9.5L3.5,10.2C2.8,10.9 2.8,12 3.5,12.7L4.2,13.4C4.7,14 5,14.7 5,15.5V17C5,18.1 5.9,19 7,19H8.5C9.3,19 10,19.3 10.5,19.8L11.2,20.5C11.9,21.2 13,21.2 13.7,20.5L14.4,19.8C15,19.3 15.7,19 16.5,19H18C19.1,19 20,18.1 20,17V15.5M12,17C10.9,17 10,16.1 10,15C10,13.9 10.9,13 12,13C13.1,13 14,13.9 14,15C14,16.1 13.1,17 12,17M13,12H11V8H13V12Z" />
-                    </svg>
-                    <style>@keyframes ring { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }</style>
-                </div>
-                <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem;">Hai ricevuto un Sollecito!</h2>
-                <p style="color: var(--secondary-text); font-size: 1rem; text-align: center; max-width: 400px; margin: 0 auto;">
-    Una segnalazione a te assegnata richiede attenzione immediata.
-</p>
-            </div>
-            <div style="flex: 1; overflow-y: auto; margin-bottom: 1rem;">
-                ${reportsListHtml}
-            </div>
-            <div style="text-align: center;">
-                <button onclick="hideModal()" class="btn btn-secondary" style="width: 100%; max-width: 400px;">
-                    Chiudi
-                </button>
-            </div>
-        `;
-
-            showModal('', modalContent, true);
-        };
+        const showUrgentReportsModal = (urgentReports) => showReportNotice('solleciti_ricevuti',
+            urgentReports.map(doc => ({ id: doc.id, report: doc.data(), detail: `Sollecito inviato da ${doc.data().createdBy || 'utente sconosciuto'}` })),
+            { color: 'danger', icon: 'alert', title: 'Hai ricevuto un sollecito', text: 'Una segnalazione assegnata a te richiede attenzione immediata.' });
 
         const setupUrgentReportsListener = () => {
             if (urgentReportsListener) {
@@ -45235,17 +45229,8 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                     const mostRecent = reportsWithNewUpdates[0];
                     const { report, reportId, lastUpdate } = mostRecent;
 
-                    const modalTitle = `Aggiornamento segnalazione ${escapeHtml(report.reportNumber || '')}`;
-                    const modalBody = `
-                        <p>La tua segnalazione "<strong>${escapeHtml(report.title)}</strong>" è stata aggiornata da <strong>${escapeHtml(lastUpdate.by)}</strong>.</p>
-                        <div style="margin-top: 1rem; padding: 0.75rem; background-color: var(--surface-color-light); border-radius: var(--radius-sm);">
-                            <p style="margin: 0; white-space: pre-wrap;">${escapeHtml(lastUpdate.text)}</p>
-                        </div>
-                        <div class="flex justify-end mt-4">
-                            <button onclick="viewReportDetail('${escapeJsAttr(reportId)}')" class="btn btn-primary">Vedi dettagli</button>
-                        </div>
-                    `;
-                    showModal(modalTitle, modalBody);
+                    showReportNotice('segnalazioni_utente', [{ id: reportId, report, detail: `Aggiornata da ${lastUpdate.by}`, note: lastUpdate.text }],
+                        { icon: 'bell', title: 'Segnalazione aggiornata', text: 'C\'è una novità su una tua segnalazione.' });
                 }
 
                 // Aggiorna il timestamp a "ora" dopo ogni controllo, così le notifiche vengono "consumate".
