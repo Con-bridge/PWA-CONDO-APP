@@ -1777,6 +1777,79 @@
             font-size: 0.86rem;
         }
 
+        /* Campo che apre un elenco a schermo intero */
+        .cb-picker-field {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .cb-picker-field span {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .cb-picker-field svg {
+            flex-shrink: 0;
+            width: 22px;
+            height: 22px;
+            color: var(--secondary-text);
+        }
+
+        .custom-dialog-overlay.cb-full-page {
+            display: block;
+            padding: 1rem;
+            overflow-y: auto;
+            background: var(--bg-color);
+        }
+
+        .cb-full-page > * {
+            max-width: 640px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cb-full-page > .cb-cards-search {
+            display: block;
+        }
+
+        .cb-pick-row {
+            display: block;
+            width: 100%;
+            padding: 0.8rem 0.9rem;
+            margin-bottom: 0.6rem;
+            border: 1.5px solid transparent;
+            border-radius: var(--radius-md);
+            background: var(--surface-color);
+            color: var(--primary-text);
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .cb-pick-row.cb-chosen {
+            border-color: var(--accent-color);
+        }
+
+        .cb-pick-row strong {
+            display: block;
+            font-size: 1rem;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .cb-pick-row span {
+            display: block;
+            color: var(--secondary-text);
+            font-size: 0.82rem;
+            overflow-wrap: anywhere;
+        }
+
         /* Selettore tra due elenchi */
         .cb-tabs {
             display: grid;
@@ -5359,64 +5432,87 @@
             if (!studiCache || force) studiCache = (await callFunction('listStudi', {})).studi || [];
             return studiCache;
         };
-        const studioPickerHtml = (p, withNote = true) => {
-            const noEnter = `onkeydown="if (event.key === 'Enter') event.preventDefault();"`;
-            return `
+        // Nel modulo c'è un campo che mostra la scelta; toccandolo si apre l'elenco a schermo intero.
+        const studioPickerHtml = (p, withNote = true) => `
                         <div class="form-group">
-                            <label for="${p}-studio-search" class="form-label">Assegna amministratore</label>
-                            <input type="hidden" id="${p}-studio" value="" disabled>
-                            <input type="search" id="${p}-studio-search" oninput="onStudioSearch('${p}', this.value)" onfocus="renderStudioOptions('${p}')" onblur="setTimeout(() => { if (document.activeElement !== this) document.getElementById('${p}-studio-list')?.classList.add('hidden'); }, 150)" ${noEnter} placeholder="Caricamento..." class="form-input" autocomplete="off" disabled>
-                            <div id="${p}-studio-list" class="custom-dropdown-list hidden" style="position: static; margin-top: 4px;"></div>
-                            <p id="${p}-studio-message" class="hidden" style="font-size: 0.8rem; margin: 0.4rem 0 0;"></p>
-                            <button type="button" id="${p}-new-trigger" onclick="openNewStudioDialog('${p}')" style="background: none; border: none; padding: 0.5rem 0 0; color: var(--accent-color); font-size: 0.85rem; font-weight: 600; text-decoration: underline; cursor: pointer; text-align: left;">Crea un nuovo amministratore</button>
+                            <span id="${escapeHtml(p)}-studio-label" class="form-label">Amministratore</span>
+                            <input type="hidden" id="${escapeHtml(p)}-studio" value="" disabled>
+                            <button type="button" id="${escapeHtml(p)}-studio-open" class="form-input cb-picker-field" aria-labelledby="${escapeHtml(p)}-studio-label ${escapeHtml(p)}-studio-name" onclick="openStudioPicker('${escapeJsAttr(p)}')" disabled>
+                                <span id="${escapeHtml(p)}-studio-name">Caricamento...</span>
+                                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg>
+                            </button>
+                            <p id="${escapeHtml(p)}-studio-message" class="hidden" style="font-size: 0.8rem; margin: 0.4rem 0 0;"></p>
                             ${withNote ? '<p style="color: var(--secondary-text); font-size: 0.8rem; margin: 0.4rem 0 0;">Vedrà subito il condominio nel suo elenco.</p>' : ''}
                         </div>`;
+        const NO_STUDIO = 'Nessuno, lo assegno dopo';
+        window.openStudioPicker = (p) => {
+            document.getElementById('studio-picker')?.remove();
+            const overlay = document.createElement('div');
+            overlay.id = 'studio-picker';
+            overlay.className = 'custom-dialog-overlay cb-full-page';
+            overlay.setAttribute('role', 'dialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-label', 'Assegna amministratore');
+            overlay.innerHTML = `
+                <div class="cb-section-head">
+                    <button type="button" class="cb-section-back" aria-label="Indietro" onclick="closeStudioPicker()"><svg viewBox="0 0 24 24"><path d="M15.41,7.41L14,6L8,12L14,18L15.41,16.59L10.83,12L15.41,7.41Z"/></svg></button>
+                    <h2 class="section-title">Amministratore</h2>
+                    <button type="button" class="cb-head-action" onclick="openNewStudioDialog('${escapeJsAttr(p)}')">Nuovo</button>
+                </div>
+                <input type="search" id="studio-picker-search" class="form-input cb-cards-search" placeholder="Cerca per nome o email" aria-label="Cerca per nome o email" autocomplete="off">
+                <div id="studio-picker-list"></div>`;
+            document.body.appendChild(overlay);
+            // Anche il tasto Indietro del telefono chiude solo l'elenco.
+            history.pushState({ ...history.state, studioPicker: true }, '', location.hash || '#');
+            const draw = () => {
+                const list = document.getElementById('studio-picker-list');
+                if (!list) return;
+                const picked = document.getElementById(`${p}-studio`)?.value || '';
+                const words = condoSearchText([document.getElementById('studio-picker-search').value]).split(/\s+/).filter(Boolean);
+                const matches = (studiCache || []).filter(st => words.every(w => condoSearchText([st.nome, st.email]).includes(w)));
+                const row = (uid, name, lines) => `
+                    <button type="button" class="cb-pick-row${uid === picked ? ' cb-chosen' : ''}" aria-pressed="${uid === picked ? 'true' : 'false'}" onclick="chooseStudio('${escapeJsAttr(p)}', '${escapeJsAttr(uid)}')">
+                        <strong>${escapeHtml(name)}</strong>${lines.filter(Boolean).map(t => `<span>${escapeHtml(t)}</span>`).join('')}
+                    </button>`;
+                list.innerHTML = (words.length ? '' : row('', NO_STUDIO, []))
+                    + matches.map(st => row(st.uid, st.nome, [st.email, condosOfAdmin(st.uid).map(c => c.nome).join(', ')])).join('')
+                    + (words.length && !matches.length ? '<p class="cb-cards-none">Nessun amministratore trovato.</p>' : '');
+            };
+            document.getElementById('studio-picker-search').addEventListener('input', draw);
+            draw();
+            loadCondoAdmins().then(draw); // i condomini di ciascuno compaiono appena letti
         };
-        // Mentre si scrive compaiono i risultati; "Nessuno" solo a campo vuoto.
-        window.renderStudioOptions = (p) => {
-            const list = document.getElementById(`${p}-studio-list`);
-            const input = document.getElementById(`${p}-studio-search`);
-            const picked = document.getElementById(`${p}-studio`);
-            if (!list || !input) return;
-            const q = picked.value ? '' : input.value;
-            const words = condoSearchText([q]).split(/\s+/).filter(Boolean);
-            const matches = (studiCache || []).filter(st => words.every(w => condoSearchText([st.nome, st.email]).includes(w)));
-            const row = (uid, label) => `<div class="custom-dropdown-item" role="option" onmousedown="event.preventDefault()" onclick="pickStudio('${p}', '${escapeJsAttr(uid)}')">${label}</div>`;
-            list.innerHTML = (words.length ? '' : row('', 'Nessuno: lo assegnerò dopo'))
-                + matches.map(st => row(st.uid, `${escapeHtml(st.nome)}${st.email ? ` (${escapeHtml(st.email)})` : ''}`)).join('')
-                + (words.length && !matches.length ? '<div class="custom-dropdown-item" style="cursor: default;">Nessun amministratore trovato</div>' : '');
-            list.classList.remove('hidden');
+        window.closeStudioPicker = () => {
+            if (!document.getElementById('studio-picker')) return;
+            if (history.state?.studioPicker) history.back(); // la finestra si chiude in "popstate"
+            else document.getElementById('studio-picker').remove();
         };
-        window.onStudioSearch = (p, value) => {
-            document.getElementById(`${p}-studio`).value = '';
+        window.chooseStudio = (p, uid) => {
             studioPickerMessage(p, '');
-            updateStudioTrigger(p);
-            renderStudioOptions(p);
+            pickStudio(p, uid);
+            closeStudioPicker();
         };
         window.pickStudio = (p, uid) => {
             const st = (studiCache || []).find(x => x.uid === uid);
-            document.getElementById(`${p}-studio`).value = uid || '';
-            document.getElementById(`${p}-studio-search`).value = st ? `${st.nome}${st.email ? ` (${st.email})` : ''}` : '';
-            document.getElementById(`${p}-studio-list`).classList.add('hidden');
-            updateStudioTrigger(p);
+            document.getElementById(`${p}-studio`).value = st ? uid : '';
+            const name = document.getElementById(`${p}-studio-name`);
+            name.textContent = st ? st.nome : NO_STUDIO;
+            name.style.color = st ? 'var(--primary-text)' : 'var(--secondary-text)';
         };
-        // Testo scritto ma nessun amministratore scelto dall'elenco
-        const studioPickPending = (p) => {
-            const input = document.getElementById(`${p}-studio-search`);
-            return !!input && !input.disabled && !!input.value.trim() && !document.getElementById(`${p}-studio`).value;
+        const enableStudioPicker = (p) => {
+            document.getElementById(`${p}-studio`).disabled = false;
+            document.getElementById(`${p}-studio-open`).disabled = false;
         };
         const initStudioPicker = async (p, current = '') => {
-            const picked = document.getElementById(`${p}-studio`);
-            const input = document.getElementById(`${p}-studio-search`);
-            if (!picked || !input) return;
+            if (!document.getElementById(`${p}-studio`)) return;
             try {
                 await loadStudi(true);
-                picked.disabled = false;
-                input.disabled = false;
-                input.placeholder = 'Cerca per nome o email...';
+                if (!document.getElementById(`${p}-studio`)) return; // pagina cambiata durante la lettura
+                enableStudioPicker(p);
                 pickStudio(p, current);
             } catch (err) {
-                input.placeholder = 'Elenco non disponibile';
+                if (!document.getElementById(`${p}-studio`)) return;
+                document.getElementById(`${p}-studio-name`).textContent = 'Elenco non disponibile';
                 studioPickerMessage(p, 'Elenco degli amministratori non disponibile: ' + friendlyError(err), true);
             }
         };
@@ -5426,11 +5522,6 @@
             box.textContent = text;
             box.style.color = isError ? 'var(--danger)' : 'var(--accent-color)';
             box.classList.toggle('hidden', !text);
-        };
-        // Il collegamento per creare un account compare solo se non è scelto nessun amministratore.
-        const updateStudioTrigger = (p) => {
-            const picked = document.getElementById(`${p}-studio`);
-            document.getElementById(`${p}-new-trigger`)?.classList.toggle('hidden', !!picked?.value);
         };
         // Finestra separata: crea un account completamente nuovo, non assegna solo un nome dall'elenco.
         window.openNewStudioDialog = (p) => {
@@ -5461,7 +5552,7 @@
                     </div>
                 </form>`;
             document.body.appendChild(overlay);
-            const typed = document.getElementById(`${p}-studio-search`)?.value.trim() || '';
+            const typed = document.getElementById('studio-picker-search')?.value.trim() || '';
             const nome = document.getElementById('new-studio-nome');
             nome.value = typed;
             nome.focus();
@@ -5470,15 +5561,12 @@
             const val = (s) => document.getElementById(`new-studio-${s}`).value.trim();
             const box = document.getElementById('new-studio-error');
             const btn = form.querySelector('button[type=submit]');
-            const enableStudioPicker = () => {
-                document.getElementById(`${p}-studio`).disabled = false;
-                document.getElementById(`${p}-studio-search`).disabled = false;
-            };
             // Email già in elenco: si sceglie quell'amministratore, senza creare nulla.
             const known = (studiCache || []).find(st => st.email && st.email.toLowerCase() === val('email').toLowerCase());
             if (known) {
                 document.getElementById('new-studio-dialog')?.remove();
-                enableStudioPicker();
+                closeStudioPicker();
+                enableStudioPicker(p);
                 pickStudio(p, known.uid);
                 studioPickerMessage(p, `${known.nome} era già nell'elenco: l'ho selezionato, nessun nuovo account creato.`);
                 return;
@@ -5489,7 +5577,8 @@
                 const studio = await callFunction('createStudio', { nome: val('nome'), cognome: val('cognome'), email: val('email') });
                 studiCache = [...(studiCache || []).filter(s => s.uid !== studio.uid), studio].sort((a, b) => a.nome.localeCompare(b.nome));
                 document.getElementById('new-studio-dialog')?.remove();
-                enableStudioPicker();
+                closeStudioPicker();
+                enableStudioPicker(p);
                 pickStudio(p, studio.uid);
                 if (studio.existing) {
                     studioPickerMessage(p, `${studio.nome} aveva già un account: ora è tra gli amministratori e usa la sua password.`);
@@ -5782,7 +5871,6 @@
             const wanted = document.getElementById('edit-condo-codice').value.trim();
             const newCode = wanted ? normalizeInviteCode(wanted) : null;
             if (wanted && !newCode) return fail('Password non valida: da 8 a 30 caratteri, solo lettere, numeri e trattini.');
-            if (studioPickPending('edit-condo')) return fail("Scegli l'amministratore dall'elenco oppure svuota il campo.");
             const picker = document.getElementById('edit-condo-studio');
             const currentAdmin = c.amministratori?.[0];
             const newAdminUid = picker && !picker.disabled ? picker.value : (currentAdmin?.uid || '');
@@ -6383,7 +6471,6 @@
                 if (!data.nome) return show('new-condo-message', 'Il nome è obbligatorio.', 'error');
                 const wantedCode = document.getElementById('new-condo-codice').value.trim();
                 if (wantedCode && !normalizeInviteCode(wantedCode)) return show('new-condo-message', 'Password non valida: da 8 a 30 caratteri, solo lettere, numeri e trattini.', 'error');
-                if (studioPickPending('new-condo')) return show('new-condo-message', "Scegli l'amministratore dall'elenco oppure svuota il campo.", 'error');
                 btn.disabled = true;
                 try {
                     const { id: newId, code: newCode, amministratori } = await createCondo(data, document.getElementById('new-condo-codice').value, document.getElementById('new-condo-studio')?.value || '');
@@ -44706,6 +44793,16 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
         initializeTheme();
 
         window.addEventListener('popstate', (event) => {
+            // Elenco degli amministratori: "indietro" chiude prima la finestra di creazione, poi l'elenco.
+            const studioPicker = document.getElementById('studio-picker');
+            if (studioPicker) {
+                const creating = document.getElementById('new-studio-dialog');
+                if (creating) {
+                    creating.remove();
+                    history.pushState({ ...history.state, studioPicker: true }, '', location.hash || '#');
+                } else studioPicker.remove();
+                return;
+            }
             // Se un modale è aperto, la pressione di "Torna indietro" chiude semplicemente il modale
             if (modalContainer && !modalContainer.classList.contains('hidden')) {
                 hideModal(true);
