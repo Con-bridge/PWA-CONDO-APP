@@ -4677,10 +4677,10 @@
         const canUseRoleFunctions = () => ['amministratore', 'adm'].includes(userProfile?.tipoUtente);
         const usersReadCollection = () => cCol(canReadFullUserProfiles() ? 'membri' : 'profiliPubblici');
         const userReadDoc = (uid) => cDoc((uid === currentUser?.uid || canReadFullUserProfiles()) ? 'membri' : 'profiliPubblici', uid);
-        // Segnalazioni: un condomino può leggere solo quelle create da lui o indirizzate a lui.
+        // Segnalazioni: condomino e fornitore leggono solo quelle create da loro o indirizzate a loro.
         // Le query "su tutte le segnalazioni" diventano, per lui, query su quelle a lui indirizzate
         // (i filtri dell'app restano gli stessi e vengono applicati dopo, come prima).
-        const isReportsRestricted = () => userProfile?.tipoUtente === 'condomino' && !canReadFullUserProfiles();
+        const isReportsRestricted = () => ['condomino', 'fornitore'].includes(userProfile?.tipoUtente) && !canReadFullUserProfiles();
         const receivedReportsQuery = (...constraints) => query(cCol('reports'),
             ...(isReportsRestricted() ? [where("specificRecipientId", "==", currentUser.uid)] : []), ...constraints);
         const reportMillis = (v) => v?.toMillis ? v.toMillis() : (new Date(v || 0).getTime() || 0);
@@ -14356,7 +14356,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                             const uploadPromises = selectedCommunicationFiles.map(file => {
                                 const filePath = `communications/${commId}/${Date.now()}_${file.name}`;
                                 const fileRef = sRef(filePath);
-                                return uploadBytes(fileRef, file, { contentType: file.type || 'application/octet-stream', customMetadata }).then(() => getDownloadURL(fileRef));
+                                return uploadBytes(fileRef, file, { contentType: attachmentType(file), customMetadata }).then(() => getDownloadURL(fileRef));
                             });
                             fileUrls = await Promise.all(uploadPromises);
                         }
@@ -14678,8 +14678,23 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 }, 0);
             });
         };
+        // Allegati ammessi, con il tipo da dichiarare al caricamento: gli stessi di storage.rules.
+        const PHOTO_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', bmp: 'image/bmp', avif: 'image/avif' };
+        const WORD_TYPES = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+        const OFFICE_TYPES = {
+            xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', txt: 'text/plain'
+        };
+        const attachmentType = (file) => ({ ...PHOTO_TYPES, ...WORD_TYPES, ...OFFICE_TYPES })[file.name.split('.').pop().toLowerCase()] || 'application/octet-stream';
+        // Tiene i file validi e avvisa per gli altri.
+        const acceptAttachments = (fileList, types, what) => {
+            const files = Array.from(fileList), good = files.filter(f => types[f.name.split('.').pop().toLowerCase()] && f.size < 25 * 1024 * 1024);
+            const bad = files.filter(f => !good.includes(f)).map(f => f.name);
+            if (bad.length) customAlert(`${bad.length === 1 ? 'File non aggiunto' : 'File non aggiunti'}: ${bad.join(', ')}. Puoi allegare ${what}, fino a 25 MB.`);
+            return good;
+        };
         const handleReportFileSelection = (event) => {
-            selectedReportFiles = [...selectedReportFiles, ...Array.from(event.target.files)];
+            selectedReportFiles = [...selectedReportFiles, ...acceptAttachments(event.target.files, PHOTO_TYPES, 'solo foto')];
             renderFilePreviews();
             event.target.value = ''; // Permette di selezionare lo stesso file di nuovo
         };
@@ -14708,7 +14723,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const handleCommunicationFileSelection = (event) => {
-            selectedCommunicationFiles = [...selectedCommunicationFiles, ...Array.from(event.target.files)];
+            selectedCommunicationFiles = [...selectedCommunicationFiles, ...acceptAttachments(event.target.files, { ...PHOTO_TYPES, ...WORD_TYPES, ...OFFICE_TYPES }, 'foto, PDF e documenti Office o di testo')];
             renderCommunicationFilePreviews();
             event.target.value = ''; // Permette di selezionare lo stesso file di nuovo
         };
@@ -14756,7 +14771,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 const fileRef = sRef(filePath);
                 // Chi carica è scritto nei metadati: le regole gli permettono di leggere il file
                 // anche prima che la segnalazione sia salvata.
-                return uploadBytes(fileRef, file, { customMetadata: { caricatoDa: currentUser.uid } }).then(() => getDownloadURL(fileRef));
+                return uploadBytes(fileRef, file, { contentType: attachmentType(file), customMetadata: { caricatoDa: currentUser.uid } }).then(() => getDownloadURL(fileRef));
             });
             return Promise.all(uploadPromises);
         };
@@ -19522,14 +19537,14 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             // RUOLI "MANAGER" (Amministratore, Supervisore, ADM, Fornitore): Vedono tutte le segnalazioni per una data categoria.
             if (['amministratore', 'adm', 'consigliere', 'fornitore'].includes(userRole)) {
                 // Query semplice: filtra solo per destinatario e ordina. Funziona senza indici custom.
-                reportsQuery = query(
+                reportsQuery = isReportsRestricted() ? receivedReportsQuery() : query(
                     cCol('reports'),
                     where("recipientType", "==", filterType),
                     orderBy("createdAt", "desc")
                 );
                 onSnapshot(reportsQuery, (snapshot) => {
                     // Use the handler with counters and filters for all user types
-                    handleFilteredReports(snapshot.docs, filterType);
+                    handleFilteredReports(snapshot.docs.filter(d => d.data().recipientType === filterType), filterType);
                 });
             }
             // CUSTODE: Vede le segnalazioni a lui destinate E quelle che ha inoltrato all'amministratore
@@ -21197,7 +21212,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             let selectedUpdateFiles = [];
 
             fileInput.addEventListener('change', (e) => {
-                selectedUpdateFiles = Array.from(e.target.files);
+                selectedUpdateFiles = acceptAttachments(e.target.files, { ...PHOTO_TYPES, ...WORD_TYPES }, 'foto, PDF e documenti Word');
                 displayUpdateFilePreviews();
             });
 
@@ -21250,7 +21265,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         for (const file of selectedUpdateFiles) {
                             const fileName = `${Date.now()}_${file.name}`;
                             const fileRef = sRef(`reports/${reportId}/updates/${fileName}`);
-                            await uploadBytes(fileRef, file, { customMetadata: { caricatoDa: currentUser.uid } });
+                            await uploadBytes(fileRef, file, { contentType: attachmentType(file), customMetadata: { caricatoDa: currentUser.uid } });
                             const downloadURL = await getDownloadURL(fileRef);
                             fileUrls.push(downloadURL);
                         }
