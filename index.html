@@ -3220,25 +3220,6 @@
             text-align: center;
         }
 
-        .cb-notice-brand {
-            flex-shrink: 0;
-            padding-bottom: 0.5rem;
-            line-height: 1.25;
-        }
-
-        .cb-notice-brand strong {
-            display: block;
-            color: var(--accent-color);
-            font-size: 1.15rem;
-            font-weight: 800;
-        }
-
-        .cb-notice-brand span {
-            color: var(--secondary-text);
-            font-size: 0.78rem;
-            font-weight: 600;
-        }
-
         .cb-notice-main {
             flex: 1 1 0%;
             min-height: 0;
@@ -3284,7 +3265,7 @@
 
         .cb-notice h2 {
             margin: 0 0 0.45rem;
-            font-size: 1.5rem;
+            font-size: clamp(1.25rem, 6vw, 1.5rem);
             font-weight: 800;
             line-height: 1.25;
         }
@@ -20439,7 +20420,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
         window.viewReportDetail = viewReportDetail;
 
-        // Avviso a schermo intero, tutto centrato: condominio, icona, titolo, testo, schede e pulsanti in basso.
+        // Avviso a schermo intero, tutto centrato: icona, titolo, testo, schede e pulsanti in basso.
         // color: 'danger' (urgente), 'warning' (attenzione) o '' (verde dell'app).
         const NOTICE_ICONS = {
             alert: 'M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z',
@@ -20452,7 +20433,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         const NOTICE_CLOSE_BTN = '<button type="button" onclick="hideModal()" class="btn btn-secondary">Chiudi</button>';
         const noticeHtml = ({ color = '', icon = 'alert', title, text, cardsHtml = '', actionsHtml = NOTICE_CLOSE_BTN }) => `
             <div class="cb-notice ${escapeHtml(color)}">
-                <div class="cb-notice-brand"><strong>Con-bridge</strong>${activeCondo?.nome ? `<span>${escapeHtml(activeCondo.nome)}</span>` : ''}</div>
                 <div class="cb-notice-main"><div>
                     <div class="cb-notice-icon"><svg fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="${escapeHtml(NOTICE_ICONS[icon])}"/></svg></div>
                     <h2>${escapeHtml(title)}</h2>
@@ -20484,12 +20464,12 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
             const { title, subtitle } = notifications[0];
             showReportNotice('segnalazioni_ricevute', notifications.map(({ doc }) => ({ id: doc.id, report: doc.data(), detail: `Inviata da ${doc.data().createdBy || 'utente sconosciuto'}` })),
-                { icon: 'report', title: title || 'Hai ricevuto una segnalazione', text: subtitle || 'Controllala appena puoi.' });
+                { icon: 'report', title: title || 'Nuova segnalazione', text: subtitle || 'Controllala appena puoi.' });
         };
 
         const showReturnedReportsModal = (returnedReports) => showReportNotice('segnalazioni_utente',
             returnedReports.map(doc => ({ id: doc.id, report: doc.data(), detail: 'Motivo', note: doc.data().returnReason || 'Nessun motivo specificato' })),
-            { color: 'warning', icon: 'back', title: 'Segnalazione non presa in carico', text: 'Ti è stata restituita una segnalazione.' });
+            { color: 'warning', icon: 'back', title: 'Segnalazione restituita', text: 'Non è stata presa in carico.' });
 
         const loadUserReports = () => {
             const activeContainer = document.getElementById('user-reports-active');
@@ -22895,7 +22875,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         if (change.type === 'added') {
                             notificationDetails = {
                                 doc: reportDoc,
-                                title: "Hai ricevuto una segnalazione",
+                                title: "Nuova segnalazione",
                                 subtitle: "Controllala appena puoi."
                             };
                         } else if (change.type === 'modified') {
@@ -22906,7 +22886,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                                 if (lastUpdate.text.includes('Riassegnato a:') || lastUpdate.text.includes('Inoltrato a:')) {
                                     notificationDetails = {
                                         doc: reportDoc,
-                                        title: "Nuova segnalazione assegnata",
+                                        title: "Segnalazione assegnata",
                                         subtitle: "Ti è stata assegnata o inoltrata una segnalazione."
                                     };
                                 } else if (lastUpdate.text.includes('Utente ha riaperto il ticket.')) {
