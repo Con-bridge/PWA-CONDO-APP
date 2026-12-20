@@ -1449,6 +1449,147 @@
             text-overflow: ellipsis;
         }
 
+        /* Sezioni a pulsantoni (setupSectionTiles): si vede solo quella aperta */
+        .cb-section {
+            display: none;
+        }
+
+        .cb-section.cb-open {
+            display: block;
+        }
+
+        /* Numero dispari: l'ultimo occupa tutta la riga, alto come gli altri */
+        @media (max-width: 1023px) {
+            :is(#section-tiles, #units-grid) > .dashboard-item:last-child:nth-child(odd) {
+                grid-column: 1 / -1;
+            }
+
+            :is(#section-tiles, #units-grid) > .dashboard-item:last-child:nth-child(odd) .dashboard-card {
+                aspect-ratio: 2.09 / 1;
+            }
+        }
+
+        .cb-section {
+            margin-bottom: 1rem;
+        }
+
+        .cb-section > .card {
+            padding: 1rem;
+        }
+
+        .cb-section-head {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .cb-section-head .section-title {
+            margin: 0;
+        }
+
+        .cb-form-compact > .card {
+            padding: 1rem;
+        }
+
+        /* Spazi uguali e stretti tra i campi */
+        #new-user-data .form-group {
+            margin: 0;
+        }
+
+        #new-user-fields > * {
+            margin-top: 0.8rem !important;
+        }
+
+        @media (max-width: 1023px) {
+            /* Riga di una proprietà: due colonne, l'ultimo elemento dispari prende tutta la riga */
+            .property-edit-row {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .property-edit-row .form-input,
+            .property-edit-row .form-select {
+                font-size: 0.85rem;
+                padding: 0.65rem 0.7rem;
+            }
+
+            .property-edit-row .form-select {
+                padding-right: 1.9rem;
+                background-position: right 0.6rem center;
+            }
+
+            .property-edit-row > :last-child:nth-child(odd) {
+                grid-column: 1 / -1;
+            }
+        }
+
+        /* Scelta tra due possibilità */
+        .cb-choice {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+        }
+
+        .cb-choice label {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .cb-choice input {
+            position: absolute;
+            opacity: 0;
+        }
+
+        .cb-choice span {
+            display: block;
+            text-align: center;
+            padding: 0.55rem;
+            border-radius: 99px;
+            border: 1px solid transparent;
+            background: var(--surface-color-light);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .cb-choice input:checked + span {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .cb-choice input:focus-visible + span {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 2px;
+        }
+
+        .cb-section-back {
+            flex-shrink: 0;
+            width: 40px;
+            height: 40px;
+            margin: -0.4rem 0 -0.4rem -0.6rem;
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            color: var(--primary-text);
+        }
+
+        .cb-section-back svg {
+            width: 28px;
+            height: 28px;
+            display: block;
+            margin: auto;
+            fill: currentColor;
+        }
+
+        /* Moduli compatti: devono stare nello schermo senza scorrere */
+        .cb-section .form-input,
+        .cb-section .form-select,
+        .cb-form-compact .form-input,
+        .cb-form-compact .form-select {
+            padding-top: 0.6rem;
+            padding-bottom: 0.6rem;
+        }
+
         /* Il carattere segue la larghezza dello schermo: nomi completi, sempre su una riga */
         @media (max-width: 480px) {
             .dashboard-grid:not(.dashboard-grid-menu) .dashboard-item > p {
@@ -5049,29 +5190,29 @@
         const renderCondominioInviti = () => `
             ${renderHeader('Condominio e inviti')}
             <main>
-                <h2 id="condo-page-title" class="section-title" style="margin-bottom: 0.15rem;">${escapeHtml(activeCondo?.nome || 'Condominio')}</h2>
-                <p id="condo-page-subtitle" style="color: var(--secondary-text); font-size: 0.88rem; margin: 0 0 1rem;">${escapeHtml([activeCondo?.indirizzo, activeCondo?.comune].filter(Boolean).join(', '))}</p>
+                <h2 id="condo-page-title" class="section-title cb-tiles-only" style="margin-bottom: 0.15rem;">${escapeHtml(activeCondo?.nome || 'Condominio')}</h2>
+                <p id="condo-page-subtitle" class="cb-tiles-only" style="color: var(--secondary-text); font-size: 0.88rem; margin: 0 0 1rem;">${escapeHtml([activeCondo?.indirizzo, activeCondo?.comune].filter(Boolean).join(', '))}</p>
                 ${condoSection('condo-invito', 'Password di accesso', 'M7,14A2,2 0 0,1 5,12A2,2 0 0,1 7,10A2,2 0 0,1 9,12A2,2 0 0,1 7,14M12.65,10C11.83,7.67 9.61,6 7,6A6,6 0 0,0 1,12A6,6 0 0,0 7,18C9.61,18 11.83,16.33 12.65,14H17V18H21V14H23V10H12.65Z', `
-                    <p style="color: var(--secondary-text); font-size: 0.88rem; margin: 0 0 0.9rem;">I condòmini si registrano scrivendo questa password, oppure aprendo il link o inquadrando il QR. Ogni nuova iscrizione resta in attesa finché non la convalidi.</p>
+                    <p style="color: var(--secondary-text); font-size: 0.88rem; margin: 0 0 0.9rem;">Ci si registra con password, link o QR.</p>
                     <div id="invite-message" class="message-box"></div>
                     <div id="invite-current" style="text-align: center;">
                         <p style="color: var(--secondary-text); margin: 0;">Caricamento...</p>
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr; gap: 0.5rem; margin-top: 0.9rem;">
-                        <button type="button" id="invite-share" class="btn btn-primary">Condividi invito</button>
-                        <button type="button" id="invite-regenerate" class="btn btn-secondary">Genera un nuovo codice</button>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.75rem;">
+                        <button type="button" id="invite-regenerate" class="btn btn-secondary" style="padding-left: 0.5rem; padding-right: 0.5rem;">Nuovo codice</button>
+                        <button type="button" id="invite-share" class="btn btn-primary" style="padding-left: 0.5rem; padding-right: 0.5rem;">Condividi</button>
                     </div>
                     <form id="invite-set-form" style="margin-top: 1rem;">
-                        <label for="invite-set-code" class="form-label">Imposta una nuova password</label>
+                        <label for="invite-set-code" class="form-label">Scegli tu la password</label>
                         <div style="display: flex; gap: 0.5rem;">
                             <input id="invite-set-code" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" class="form-input" placeholder="Es. VERDI2026" style="text-transform: uppercase; min-width: 0;">
                             <button type="submit" class="btn btn-secondary" style="white-space: nowrap;">Imposta</button>
                         </div>
                     </form>
-                    <p style="color: var(--secondary-text); font-size: 0.8rem; margin: 0.6rem 0 0;">Una nuova password disattiva quella precedente: utile se è finita a persone estranee. Chi è già iscritto non perde l'accesso.</p>`, true)}
+                    <p style="color: var(--secondary-text); font-size: 0.8rem; margin: 0.6rem 0 0;">Disattiva la password precedente. Chi è già iscritto non perde l'accesso.</p>`, true)}
 
                 ${condoSection('condo-aggiungi', 'Nuovo utente', 'M15,14C12.33,14 7,15.33 7,18V20H23V18C23,15.33 17.67,14 15,14M6,10V7H4V10H1V12H4V15H6V12H9V10M15,12A4,4 0 0,0 19,8A4,4 0 0,0 15,4A4,4 0 0,0 11,8A4,4 0 0,0 15,12Z', `
-                    <p style="color: var(--secondary-text); font-size: 0.88rem; margin: 0 0 0.9rem;">Per chi ha già un account Con-bridge in un altro condominio (es. proprietari di più unità, custodi o fornitori che lavorano per più stabili): usa la stessa email, senza nuova registrazione. La persona riceve un invito e entra nel condominio solo se lo accetta.</p>
+                    <p style="color: var(--secondary-text); font-size: 0.88rem; margin: 0 0 0.9rem;">Per chi ha già un account in un altro condominio: riceve un invito ed entra se lo accetta.</p>
                     <div id="add-member-message" class="message-box"></div>
                     <form id="add-member-form" class="space-y-4">
                         <div class="form-group"><label for="add-member-email" class="form-label">Email dell'account</label><input id="add-member-email" type="email" required class="form-input" placeholder="nome@esempio.it"></div>
@@ -5084,7 +5225,7 @@
                                 ${canAssignRole('amministratore') ? '<option value="amministratore">Amministratore</option>' : ''}
                             </select>
                         </div>
-                        <p style="color: var(--secondary-text); font-size: 0.8rem; margin: -0.4rem 0 0;">Unità immobiliari e millesimi si assegnano poi da Gestione utenti.</p>
+                        <p style="color: var(--secondary-text); font-size: 0.8rem; margin: -0.4rem 0 0;">Le unità si assegnano poi da Gestione utenti.</p>
                         <button type="submit" class="btn btn-primary w-full">Invia invito</button>
                     </form>
                     <div id="pending-invites" style="margin-top: 1rem;"></div>`)}
@@ -5092,10 +5233,13 @@
                 ${condoSection('condo-dati', 'Dati del condominio', 'M12,3L2,12H5V20H10V14H14V20H19V12H22L12,3Z', `
                     <div id="condo-data-message" class="message-box"></div>
                     <form id="condo-data-form" class="space-y-4">
-                        <div class="form-group"><label for="condo-nome" class="form-label">Nome</label><input id="condo-nome" type="text" required maxlength="80" class="form-input" placeholder="Es. Condominio Verdi"></div>
-                        <div class="form-group"><label for="condo-indirizzo" class="form-label">Indirizzo</label><input id="condo-indirizzo" type="text" maxlength="120" class="form-input" placeholder="Via, numero civico"></div>
-                        <div class="form-group"><label for="condo-comune" class="form-label">Comune</label><input id="condo-comune" type="text" maxlength="60" class="form-input"></div>
-                        <button type="submit" class="btn btn-primary w-full">Salva</button>
+                        <div class="form-group"><label for="condo-nome" class="form-label">Nome</label><input id="condo-nome" disabled type="text" required maxlength="80" class="form-input" placeholder="Es. Condominio Verdi"></div>
+                        <div class="form-group"><label for="condo-indirizzo" class="form-label">Indirizzo</label><input id="condo-indirizzo" disabled type="text" maxlength="120" class="form-input" placeholder="Via, numero civico"></div>
+                        <div class="form-group"><label for="condo-comune" class="form-label">Comune</label><input id="condo-comune" disabled type="text" maxlength="60" class="form-input"></div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;">
+                            <button type="button" id="condo-data-edit" class="btn btn-secondary" style="padding-left: 0.5rem; padding-right: 0.5rem;">Modifica</button>
+                            <button type="submit" id="condo-data-save" class="btn btn-primary" style="padding-left: 0.5rem; padding-right: 0.5rem;" disabled>Salva</button>
+                        </div>
                     </form>`)}
             </main>
             ${renderBottomNavigation()}
@@ -5192,10 +5336,9 @@
                 if (!code) { box.innerHTML = '<p style="color: var(--secondary-text); margin: 0;">Nessuna password attiva.</p>'; return; }
                 box.innerHTML = `
                     <div style="font-size: 0.8rem; color: var(--secondary-text); margin-bottom: 0.2rem;">Password attuale</div>
-                    <div style="font-family: ui-monospace, Consolas, monospace; font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; color: var(--accent-color); margin-bottom: 0.4rem;">${escapeHtml(code)}</div>
-                    <div style="font-size: 0.78rem; color: var(--secondary-text); word-break: break-all; margin-bottom: 0.8rem;">${escapeHtml(inviteLinkFor(code))}</div>
+                    <div style="font-family: ui-monospace, Consolas, monospace; font-size: 1.6rem; font-weight: 800; letter-spacing: 1px; color: var(--accent-color); margin-bottom: 0.5rem;">${escapeHtml(code)}</div>
                     <div id="invite-qr" style="display: inline-block; background: #fff; padding: 10px; border-radius: 10px;"></div>`;
-                try { if (window.QRCode) new QRCode(document.getElementById('invite-qr'), { text: inviteLinkFor(code), width: 170, height: 170 }); }
+                try { if (window.QRCode) new QRCode(document.getElementById('invite-qr'), { text: inviteLinkFor(code), width: 140, height: 140 }); }
                 catch (err) { console.warn('QR non disponibile:', err); }
             };
             try {
@@ -5254,14 +5397,32 @@
                 if (await applyNewCode(next, e.target.querySelector('button[type=submit]'))) input.value = '';
             });
 
+            // Modifica sblocca i campi e diventa Annulla, che rimette i valori salvati.
+            const condoFields = ['nome', 'indirizzo', 'comune'].map(k => [k, document.getElementById('condo-' + k)]);
+            let editingCondo = false;
+            const setCondoEditing = (on) => {
+                editingCondo = on;
+                condoFields.forEach(([, input]) => { input.disabled = !on; });
+                document.getElementById('condo-data-edit').textContent = on ? 'Annulla' : 'Modifica';
+                document.getElementById('condo-data-save').disabled = !on;
+            };
+            document.getElementById('condo-data-edit')?.addEventListener('click', () => {
+                show('condo-data-message', '');
+                if (editingCondo) condoFields.forEach(([k, input]) => { input.value = condo[k] || ''; });
+                setCondoEditing(!editingCondo);
+                if (editingCondo) condoFields[0][1].focus();
+            });
+
             document.getElementById('condo-data-form')?.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                if (!editingCondo) return;
                 const data = {
                     nome: document.getElementById('condo-nome').value.trim(),
                     indirizzo: document.getElementById('condo-indirizzo').value.trim(),
                     comune: document.getElementById('condo-comune').value.trim()
                 };
                 if (!data.nome) return show('condo-data-message', 'Il nome è obbligatorio.', 'error');
+                document.getElementById('condo-data-save').disabled = true;
                 try {
                     const batch = writeBatch(db);
                     batch.update(condoRef, { ...data, updatedAt: serverTimestamp() });
@@ -5275,7 +5436,9 @@
                     const headerName = document.getElementById('header-condo-name');
                     if (headerName) headerName.textContent = data.nome + (canSwitchCondo() ? ' ▾' : '');
                     show('condo-data-message', 'Dati salvati.');
+                    setCondoEditing(false);
                 } catch (err) {
+                    document.getElementById('condo-data-save').disabled = false;
                     show('condo-data-message', 'Salvataggio non riuscito: ' + friendlyError(err), 'error');
                 }
             });
@@ -5622,8 +5785,8 @@
             return `
             ${renderHeader('Crea fornitore')}
             <main>
-                <div class="card">
-                    <h3 class="card-title">Nuovo account fornitore</h3>
+                <h2 class="section-title">Nuovo fornitore</h2>
+                <div class="card cb-form-compact" style="padding: 1rem;">
                     <div id="create-fornitore-message" class="message-box"></div>
                     <form id="create-fornitore-form" class="space-y-4">
                         <input type="hidden" id="fornitore-tipo-utente" value="fornitore">
@@ -5658,9 +5821,7 @@
                             <p class="password-invite-note" style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.4rem 0 0;">Riceverà un'email per impostare la password.</p>
                         </div>
 
-                        <div class="flex justify-end pt-2">
-                           <button type="submit" class="btn btn-primary">Crea fornitore</button>
-                        </div>
+                        <button type="submit" class="btn btn-primary w-full">Crea fornitore</button>
                     </form>
                 </div>
             </main>
@@ -6155,6 +6316,7 @@
             if (event) {
                 event.preventDefault();
             }
+            openSection = null;
             window.scrollTo(0, 0);
             document.documentElement.scrollTop = 0;
             document.body.scrollTop = 0;
@@ -6451,14 +6613,16 @@
             }
         });
 
+        let pageTitle = '';
         const renderHeader = (title) => {
+            pageTitle = title;
             const rawRole = userProfile?.tipoUtente || '';
             let formattedRole = 'Utente';
             if (rawRole === 'adm') formattedRole = 'Adm';
             else if (rawRole === 'amministratore') formattedRole = 'Amministratore';
             else if (rawRole === 'condomino') formattedRole = 'Condòmino';
             else if (rawRole === 'custode') formattedRole = 'Custode';
-            else if (rawRole === 'consigliere') formattedRole = isSupervisorMember(userProfile) ? 'Consigliere · Supervisore' : 'Consigliere';
+            else if (rawRole === 'consigliere') formattedRole = isSupervisorMember(userProfile) ? 'Supervisore' : 'Consigliere';
             else if (rawRole === 'fornitore') formattedRole = 'Fornitore';
 
             // Sotto il logo: il condominio attivo (tocco = cambio condominio, se ce n'è più d'uno).
@@ -6473,7 +6637,7 @@
             <header class="page-header" style="position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background-color: var(--bg-color); border-bottom: 1px solid var(--surface-color-light); z-index: 1000;">
                 <!-- LATO SINISTRO: NOME APP "Con-bridge" -->
                 <div style="display: flex; flex-direction: column; text-align: left !important; cursor: pointer; min-width: 0;" onclick="navigateTo('dashboard')">
-                    <h1 class="page-title" style="margin: 0; font-size: 1.35rem; line-height: 1.15; font-weight: 800; color: var(--accent-color); letter-spacing: -0.3px; text-align: left !important;">Con-bridge</h1>
+                    <h1 class="page-title" style="margin: 0; white-space: nowrap; font-size: 1.35rem; line-height: 1.15; font-weight: 800; color: var(--accent-color); letter-spacing: -0.3px; text-align: left !important;">Con-bridge</h1>
                     ${subtitleHtml}
                 </div>
 
@@ -6935,7 +7099,7 @@
                         <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                             <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                         </svg>
-                        <span>Scorri verso destra per visualizzare tutti i dati della tabella.</span>
+                        <span>Scorri verso destra per vedere tutto.</span>
                     </div>
                     <div id="condo-stats-container" class="data-table-container">
                         <p style="color:var(--secondary-text);">Applica i filtri per visualizzare le statistiche...</p>
@@ -8082,7 +8246,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="bulk-actions-imported" style="display: none; width: 100%; margin-bottom: 1.25rem;">
                             <button onclick="deleteSelectedContactsImported()" class="btn w-full" style="width: 100%; justify-content: center; background:var(--danger); color:white; padding: 0.65rem 1.2rem; font-size: 0.9rem; font-weight: 600; border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);">
@@ -8173,7 +8337,7 @@ ${renderBottomNavigation()}
                     </div>
 
                     <div id="section-numeri-manuali-attuali-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-                        <p class="form-label" style="color: var(--secondary-text); margin-bottom: 1.25rem; font-size: 0.85rem;">Visualizza o gestisci i contatti di emergenza inseriti manualmente.</p>
+                        <p class="form-label" style="color: var(--secondary-text); margin-bottom: 1.25rem; font-size: 0.85rem;">Contatti inseriti manualmente.</p>
                         <button class="pdf-download-btn w-full btn btn-primary" id="useful-numbers-pdf-btn" onclick="downloadUsefulNumbersPDF()" style="width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
                             Scarica PDF
                         </button>
@@ -8181,7 +8345,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div class="data-table-container">
                             <table class="data-table" id="useful-numbers-table">
@@ -8286,7 +8450,7 @@ ${renderBottomNavigation()}
                                 <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                     <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                                 </svg>
-                                <span>Scorri verso destra per visualizzare tutti i dati della tabella.</span>
+                                <span>Scorri verso destra per vedere tutto.</span>
                             </div>
                             <div id="custodian-user-list-container" class="data-table-container">
                                 <p style="color:var(--secondary-text);">Applica i filtri per visualizzare i risultati...</p>
@@ -8312,7 +8476,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati della tabella.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="elenco-condomini-container">
                             <div class="card"><p>Caricamento elenco in corso...</p></div>
@@ -8642,7 +8806,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="excel-table-container-millesimi" class="data-table-container">
                             <p style="color:var(--secondary-text);">Nessun file selezionato o caricato.</p>
@@ -8667,12 +8831,12 @@ ${renderBottomNavigation()}
 
                     <div id="section-import-millesimi-file-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                         <p class="form-label" style="margin-bottom: 1.25rem; color: var(--secondary-text); font-size: 0.85rem;">
-                            Carica il file Excel contenente i dati anagrafici dei proprietari, le unità immobiliari e i relativi millesimi.
+                            Carica il file con proprietari, unità e millesimi.
                         </p>
                         <div style="margin-bottom: 1.25rem; background: var(--surface-color-light); padding: 1rem; border-radius: 8px;">
                             <div style="margin-bottom: 0.85rem;">
                                 <strong style="font-size: 0.9rem; display: flex; align-items: center; gap: 0.35rem;">${THEME_ICONS.fileText(16)} Gestione file Excel</strong>
-                                <p style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.15rem 0 0 0;">Scarica il modello precompilato o seleziona il file Excel (.xlsx, .xls) da importare.</p>
+                                <p style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.15rem 0 0 0;">Scarica il modello o scegli il file Excel.</p>
                             </div>
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
                                 <button type="button" onclick="downloadImportTemplate('anagrafica')" class="btn btn-secondary" style="font-size: 0.88rem; padding: 0.65rem 0.8rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%;">
@@ -8718,7 +8882,7 @@ ${renderBottomNavigation()}
 
                     <div id="section-dati-attuali-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                         <p class="form-label" style="color: var(--secondary-text); margin-bottom: 1.25rem; font-size: 0.85rem;">
-                            Visualizza, modifica o elimina le unità immobiliari caricate. Clicca sull'icona di modifica per cambiare qualsiasi dato dell'unità selezionata.
+                            Tocca la matita per modificare un'unità.
                         </p>
 
                         <!-- FILTRO RICERCA -->
@@ -8734,7 +8898,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
 
                         <!-- CONTENITORE TABELLA -->
@@ -8761,7 +8925,7 @@ ${renderBottomNavigation()}
 
                     <div id="section-aggiungi-unita-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                         <p class="form-label" style="color: var(--secondary-text); margin-bottom: 1rem; font-size: 0.85rem;">
-                            Inserisci manualmente un'unità immobiliare con i relativi millesimi nei dati importati.
+                            Aggiungi un'unità ai dati importati.
                         </p>
                         <div id="add-imported-unit-message" class="message-box"></div>
                         <form id="add-imported-unit-form" class="space-y-4">
@@ -8809,7 +8973,7 @@ ${renderBottomNavigation()}
 
                     <div id="section-scaricamento-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                         <p class="form-label" style="color: var(--secondary-text); margin-bottom: 1.25rem; font-size: 0.85rem;">
-                            Esporta l'elenco delle unità immobiliari nei formati disponibili (PDF o Excel).
+                            Scarica l'elenco delle unità.
                         </p>
 
                         <div id="imported-units-download-actions" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem;">
@@ -8982,7 +9146,7 @@ ${renderBottomNavigation()}
 
                     <div id="section-orari-custode-attuali-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                         <p class="form-label" style="margin-bottom: 1.25rem; color: var(--secondary-text); font-size: 0.85rem;">
-                            Visualizza, modifica o elimina le voci degli orari del custode.
+                            Modifica o elimina gli orari.
                         </p>
                         <button class="pdf-download-btn w-full btn btn-primary" id="orari-custode-manual-pdf-btn" onclick="downloadOrariCustodeManualPDF()" style="display: none; width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
                             Scarica PDF
@@ -8991,7 +9155,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="excel-table-container-orari-custode-manual" class="data-table-container">
                             <p style="color:var(--secondary-text);">Nessun dato presente.</p>
@@ -9073,12 +9237,12 @@ ${renderBottomNavigation()}
 
                     <div id="section-orari-custode-import-file-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                         <p class="form-label" style="margin-bottom: 1.25rem; color: var(--secondary-text); font-size: 0.85rem;">
-                            Carica un file Excel per sostituire tutti i dati degli orari esistenti. Questa azione è irreversibile.
+                            Sostituisce tutti gli orari esistenti: non si può annullare.
                         </p>
                         <div style="margin-bottom: 1.25rem; background: var(--surface-color-light); padding: 1rem; border-radius: 8px;">
                             <div style="margin-bottom: 0.85rem;">
                                 <strong style="font-size: 0.9rem; display: flex; align-items: center; gap: 0.35rem;">${THEME_ICONS.fileText(16)} Gestione file orari</strong>
-                                <p style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.15rem 0 0 0;">Scarica il modello precompilato o seleziona il file Excel (.xlsx, .xls) da importare.</p>
+                                <p style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.15rem 0 0 0;">Scarica il modello o scegli il file Excel.</p>
                             </div>
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
                                 <button type="button" onclick="downloadImportTemplate('orari_custode')" class="btn btn-secondary" style="font-size: 0.88rem; padding: 0.65rem 0.8rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%;">
@@ -9128,7 +9292,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati della tabella.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="excel-table-container-orari-custode-import" class="data-table-container">
                             <p style="color:var(--secondary-text);">Nessun file selezionato.</p>
@@ -9159,7 +9323,7 @@ ${renderBottomNavigation()}
 
                     <div id="section-orari-custode-view-elenco-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                         <p class="form-label" style="color: var(--secondary-text); margin-bottom: 1.25rem; font-size: 0.85rem;">
-                            Elenco completo di tutti i dati relativi agli orari del custode. Le modifiche possono essere effettuate nella sezione "Gestione manuale".
+                            Si modificano da "Gestione manuale".
                         </p>
                         <button class="pdf-download-btn w-full btn btn-primary" id="orari-custode-view-pdf-btn" onclick="downloadOrariCustodeViewPDF()" style="display: none; width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
                             Scarica PDF
@@ -9168,7 +9332,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="excel-table-container-orari-custode-view" class="data-table-container">
                             <p style="color:var(--secondary-text);">Caricamento dati...</p>
@@ -9226,7 +9390,7 @@ ${renderBottomNavigation()}
 
             <div id="section-admin-data-attuali-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                 <p class="form-label" style="margin-bottom: 1.25rem; color: var(--secondary-text); font-size: 0.85rem;">
-                    Visualizza, modifica o elimina le voci di contatto dell'amministrazione.
+                    Modifica o elimina i contatti.
                 </p>
                 <button class="pdf-download-btn w-full btn btn-primary" id="admin-data-pdf-btn" onclick="downloadAdminDataPDF()" style="display: none; width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
                     Scarica PDF
@@ -9235,7 +9399,7 @@ ${renderBottomNavigation()}
                     <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                         <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                     </svg>
-                    <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                    <span>Scorri verso destra per vedere tutto.</span>
                 </div>
                 <div id="table-container-admin-data" class="data-table-container">
                     <p style="color:var(--secondary-text);">Nessun dato presente.</p>
@@ -9262,16 +9426,18 @@ ${renderBottomNavigation()}
                 <div id="add-admin-data-message" class="message-box"></div>
                 <form id="add-admin-data-form" class="space-y-4">
                     <div class="form-group">
-                        <label for="admin-data-ruolo" class="form-label">Ruolo</label>
-                        <input type="text" id="admin-data-ruolo" class="form-input" value="amministratore" readonly>
-                    </div>
-                    <div class="form-group">
                         <label for="admin-data-nominativo" class="form-label">Nominativo</label>
                         <input type="text" id="admin-data-nominativo" required class="form-input" placeholder="Es. Studio Amministrazioni S.r.l.">
                     </div>
-                    <div class="form-group">
-                        <label for="admin-data-telefono" class="form-label">Telefono</label>
-                        <input type="tel" id="admin-data-telefono" class="form-input" placeholder="Numero di telefono">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="form-group">
+                            <label for="admin-data-ruolo" class="form-label">Ruolo</label>
+                            <input type="text" id="admin-data-ruolo" class="form-input" value="amministratore" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="admin-data-telefono" class="form-label">Telefono</label>
+                            <input type="tel" id="admin-data-telefono" class="form-input" placeholder="Numero di telefono">
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="admin-data-email" class="form-label">Email</label>
@@ -9319,12 +9485,12 @@ ${renderBottomNavigation()}
 
                     <div id="section-admin-import-file-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                         <p class="form-label" style="margin-bottom: 1.25rem; color: var(--secondary-text); font-size: 0.85rem;">
-                            Carica un file Excel per sostituire tutti i dati dell'amministratore. Questa azione è irreversibile.
+                            Sostituisce tutti i dati esistenti: non si può annullare.
                         </p>
                         <div style="margin-bottom: 1rem; background: var(--surface-color-light); padding: 1rem; border-radius: 8px;">
                             <div style="margin-bottom: 0.85rem;">
                                 <strong style="font-size: 0.9rem; display: flex; align-items: center; gap: 0.35rem;">${THEME_ICONS.fileText(16)} Gestione file amministratore</strong>
-                                <p style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.15rem 0 0 0;">Scarica il modello precompilato o seleziona il file Excel (.xlsx, .xls) da importare.</p>
+                                <p style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.15rem 0 0 0;">Scarica il modello o scegli il file Excel.</p>
                             </div>
                             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
                                 <button type="button" onclick="downloadImportTemplate('dati_amministratore')" class="btn btn-secondary" style="font-size: 0.88rem; padding: 0.65rem 0.8rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%;">
@@ -9363,7 +9529,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati della tabella.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="table-container-admin-data" class="data-table-container">
                             <p style="color:var(--secondary-text);">Nessun file selezionato.</p>
@@ -9400,7 +9566,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="table-container-admin-data" class="data-table-container">
                             <p style="color:var(--secondary-text);">Caricamento dati...</p>
@@ -9422,7 +9588,7 @@ ${renderBottomNavigation()}
                             <div style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: rgba(16, 185, 129, 0.15); color: var(--accent-color);">
                                 ${THEME_ICONS.building(18)}
                             </div>
-                            <h3 class="card-title" style="margin: 0; font-size: 1.05rem; font-weight: 700;">Recapiti amm.</h3>
+                            <h3 class="card-title" style="margin: 0; font-size: 1.05rem; font-weight: 700;">Recapiti amministratore</h3>
                         </div>
                         <div style="display: flex; align-items: center; gap: 0.35rem;">
                             <span id="toggle-admin-summary-recapiti-icon" style="color: var(--accent-color); font-size: 0.78rem; font-weight: 700;">Espandi ▼</span>
@@ -9431,7 +9597,7 @@ ${renderBottomNavigation()}
 
                     <div id="section-admin-summary-recapiti-content" class="hidden" style="padding: 1.25rem 1.25rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                         <p class="form-label" style="color: var(--secondary-text); margin-bottom: 1.25rem; font-size: 0.85rem;">
-                            Informazioni di contatto per l'amministrazione del condominio.
+                            Contatti dell'amministrazione.
                         </p>
                         <button class="pdf-download-btn w-full btn btn-primary" id="admin-summary-pdf-btn" onclick="downloadAdminSummaryPDF()" style="display: none; width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
                             Scarica PDF
@@ -9440,7 +9606,7 @@ ${renderBottomNavigation()}
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="admin-data-summary-container" class="data-table-container">
                             <p style="color:var(--secondary-text);">Caricamento dati...</p>
@@ -9743,78 +9909,63 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             ${renderBottomNavigation()}
         `;
 
+        // Percorso guidato: scelto il tipo compaiono i suoi dati; le unità (solo chi può averne) hanno
+        // una schermata propria. Ogni schermata sta nello schermo.
+        const NEW_USER_ROLES = [
+            { id: 'condomino', units: true },
+            { id: 'consigliere', units: true },
+            { id: 'custode' },
+            { id: 'fornitore', company: true },
+            { id: 'amministratore', company: true }
+        ];
         const renderUserManagement_Create = () => `
             ${renderHeader('Crea nuovo utente')}
             <main>
-                <div class="card">
-                    <h3 class="card-title">Crea nuovo utente</h3>
-                    <div id="admin-create-user-message" class="message-box"></div>
-                    <form id="admin-create-user-form" class="space-y-4">
-                        
-                        <!-- 1. TIPO UTENTE (SPOSTATO IN ALTO) -->
-                        <div class="form-group">
-                            <label for="admin-tipo-utente" class="form-label">Tipo di utente</label>
-                            <select id="admin-tipo-utente" required class="form-select">
-                                <option value="">Seleziona per iniziare...</option>
-                                <option value="condomino">Condomino</option>
-                                <option value="amministratore">Amministratore</option>
-                                <option value="custode">Custode</option>
-                                <option value="consigliere">Consigliere</option>
-                                <option value="fornitore">Fornitore</option>
-                                ${userProfile?.tipoUtente === 'adm' ? `<option value="adm">Admin (ADM)</option>` : ''}
-                            </select>
-                        </div>
-
-                        <!-- 2. NATURA GIURIDICA (NUOVO E NASCOSTO) -->
-                        <div id="natura-giuridica-container" class="form-group hidden">
-                            <label class="form-label">Natura giuridica</label>
-                            <div class="flex gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="natura-giuridica" value="fisica" checked class="form-check-input" style="width:18px; height:18px; flex-shrink:0; cursor:pointer; vertical-align:middle; margin:0; accent-color:var(--accent-color);"> Persona fisica</label>
-                                <label class="flex items-center gap-2 cursor-pointer"><input type="radio" name="natura-giuridica" value="giuridica" class="form-check-input" style="width:18px; height:18px; flex-shrink:0; cursor:pointer; vertical-align:middle; margin:0; accent-color:var(--accent-color);"> Persona giuridica</label>
+                <div id="admin-create-user-message" class="message-box" role="status"></div>
+                <form id="admin-create-user-form" class="cb-form-compact" novalidate>
+                    <div class="cb-section-head">
+                        <button type="button" id="new-user-back" class="cb-section-back hidden" onclick="stepBack()" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M15.41,7.41L14,6L8,12L14,18L15.41,16.59L10.83,12L15.41,7.41Z"/></svg></button>
+                        <h2 id="new-user-title" class="section-title">Crea nuovo utente</h2>
+                    </div>
+                    <div class="card">
+                        <div id="new-user-data">
+                            <div class="form-group">
+                                <label for="admin-tipo-utente" class="form-label">Tipo di utente</label>
+                                <select id="admin-tipo-utente" class="form-select">
+                                    <option value="">Seleziona per iniziare...</option>
+                                    ${NEW_USER_ROLES.filter(r => canAssignRole(r.id)).map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(ROLE_LABELS[r.id])}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div id="new-user-fields" class="hidden">
+                            <div id="natura-giuridica-container" class="cb-choice">
+                                <label><input type="radio" name="natura-giuridica" value="fisica" checked><span>Persona</span></label>
+                                <label><input type="radio" name="natura-giuridica" value="giuridica"><span>Azienda</span></label>
+                            </div>
+                            <div id="persona-fisica-fields" class="grid grid-cols-2 gap-4">
+                                <div class="form-group"><label for="admin-nome" class="form-label">Nome</label><input id="admin-nome" type="text" required class="form-input" placeholder="Es. Anna"></div>
+                                <div class="form-group"><label for="admin-cognome" class="form-label">Cognome</label><input id="admin-cognome" type="text" required class="form-input" placeholder="Es. Rossi"></div>
+                            </div>
+                            <div id="persona-giuridica-fields" class="form-group"><label for="admin-azienda" class="form-label">Azienda o studio</label><input id="admin-azienda" type="text" required class="form-input" placeholder="Es. Rossi Impianti Srl"></div>
+                            <div class="form-group"><label for="admin-email" class="form-label">Email</label><input id="admin-email" type="email" required class="form-input" placeholder="nome@esempio.it"><p class="password-invite-note" style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.4rem 0 0;">Riceverà un'email per impostare la password.</p></div>
+                            <div class="form-group"><label for="admin-telefono" class="form-label">Telefono (facoltativo)</label><input id="admin-telefono" type="tel" class="form-input" placeholder="Es. 333 1234567"></div>
                             </div>
                         </div>
-
-                        <!-- CAMPI PER PERSONA FISICA (NUOVO E NASCOSTO) -->
-                        <div id="persona-fisica-fields" class="hidden">
-                            <div class="grid grid-cols-2 gap-4">
-                                <div class="form-group"><label for="admin-nome" class="form-label">Nome</label><input id="admin-nome" type="text" class="form-input"></div>
-                                <div class="form-group"><label for="admin-cognome" class="form-label">Cognome</label><input id="admin-cognome" type="text" class="form-input"></div>
+                        <div id="new-user-units" class="hidden">
+                            <div id="cerca-nominativo-container" class="form-group custom-dropdown-container">
+                                <label for="admin-nominativo-search" class="form-label">Cerca nell'anagrafica</label>
+                                <div style="position: relative;">
+                                    <input id="admin-nominativo-search" type="text" placeholder="Scrivi il nominativo" class="form-input" autocomplete="off" style="padding-right: 3rem;">
+                                    <button type="button" id="admin-clear-nominativo-search" class="password-toggle-btn hidden" style="transform: translateY(-50%);" aria-label="Cancella" title="Cancella"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                                </div>
+                                <div id="admin-nominativo-options" class="custom-dropdown-list hidden"></div>
                             </div>
+                            <div id="properties-editor-container" style="margin: 0.9rem 0;"></div>
+                            <button type="button" id="admin-add-property-btn" onclick="addPropertyRow()" class="btn btn-secondary w-full">Aggiungi proprietà</button>
                         </div>
-
-                        <!-- CAMPO PER PERSONA GIURIDICA (NUOVO E NASCOSTO) -->
-                        <div id="persona-giuridica-fields" class="hidden">
-                             <div class="form-group"><label for="admin-azienda" class="form-label">Azienda</label><input id="admin-azienda" type="text" class="form-input"></div>
-                        </div>
-
-                        <!-- 3. CERCA NOMINATIVO (NASCOSTO DI DEFAULT) -->
-                        <div id="cerca-nominativo-container" class="form-group custom-dropdown-container hidden">
-                            <label for="admin-nominativo-search" class="form-label">Cerca nominativo per importare dati U.I.</label>
-                             <div style="position: relative;">
-                                <input id="admin-nominativo-search" type="text" placeholder="Cerca nominativo..." class="form-input" autocomplete="off">
-                                <button type="button" id="admin-clear-nominativo-search" class="password-toggle-btn hidden" style="transform: translateY(calc(-50% + 0.25rem));" aria-label="Cancella" title="Cancella"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-                            </div>
-                            <div id="admin-nominativo-options" class="custom-dropdown-list hidden"></div>
-                        </div>
-                        
-                        <div class="form-group"><label for="admin-email" class="form-label">Email</label><input id="admin-email" type="email" required class="form-input"><p class="password-invite-note" style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.4rem 0 0;">Riceverà un'email per impostare la password.</p></div>
-                        <div class="form-group"><label for="admin-telefono" class="form-label">Telefono</label><input id="admin-telefono" type="tel" class="form-input"></div>
-                        
-                        <hr style="border-color: var(--surface-color-light); margin: 1.5rem 0;">
-
-                        <div class="form-group">
-                            <label class="form-label">Proprietà, millesimi e gruppi</label>
-                            <div id="properties-editor-container" style="margin-top: 0.5rem; margin-bottom: 0.75rem;">
-                                <p class="form-label" style="color:var(--secondary-text); font-size:0.9rem; margin-bottom: 0.5rem;">Cerca un nominativo per caricare i dati o aggiungi le proprietà manualmente.</p>
-                            </div>
-                            <button type="button" id="admin-add-property-btn" onclick="addPropertyRow()" class="btn btn-secondary w-full" style="width: 100%; padding: 0.75rem 1rem; border-radius: 10px; font-weight: 600; margin-bottom: 0.75rem;">Aggiungi proprietà</button>
-                        </div>
-
-                        <div class="flex justify-end pt-2">
-                           <button type="submit" class="btn btn-primary">Crea utente</button>
-                        </div>
-                    </form>
-                </div>
+                        <div id="new-user-error" class="message-box error" role="alert" style="margin: 0.9rem 0 0;"></div>
+                        <button type="submit" id="new-user-next" class="btn btn-primary w-full hidden" style="margin-top: 1rem;">Continua</button>
+                    </div>
+                </form>
             </main>
             ${renderBottomNavigation()}
         `;
@@ -9836,7 +9987,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                             <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                         </svg>
-                        <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                        <span>Scorri verso destra per vedere tutto.</span>
                     </div>
                     <div id="user-summary-table-container" class="data-table-container">
                         <p>Caricamento elenco...</p>
@@ -9849,15 +10000,11 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         const renderUserManagement_Edit = () => `
             ${renderHeader('Modifica utenti')}
             <main>
-                <div class="card" style="margin-bottom: 1.5rem;">
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <input type="text" id="user-edit-search" placeholder="Cerca utente..." class="form-input">
-                    </div>
+                <h2 class="section-title">Modifica utenti</h2>
+                <div style="position: relative; margin-bottom: 1rem;">
+                    ${condoSearchIcon}
+                    <input type="search" id="user-edit-search" placeholder="Cerca per nome" class="form-input" autocomplete="off" aria-label="Cerca utente per nome" style="${CONDO_SEARCH_STYLE}">
                 </div>
-                <h2 class="section-title">Elenco utenti esistenti</h2>
-                <p class="form-label" style="margin-bottom: 1.5rem; color: var(--secondary-text);">
-                    Clicca sull'icona di modifica per aggiornare i dati di un utente, incluse le sue proprietà, millesimi e raggruppamenti.
-                </p>
                 <div id="user-list-container" class="list-container">
                     <p>Caricamento utenti...</p>
                 </div>
@@ -12330,6 +12477,115 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         // deve più modificare lo schermo.
         let renderSequence = 0;
 
+        // ===== SEZIONI A PULSANTONI =====
+        // Le pagine scrivono le sezioni come riquadri con intestazione (toggleGenericSection); qui
+        // diventano pulsantoni e ognuna si apre da sola, con le due barre e il tasto Indietro. Con una
+        // sola sezione la pagina è già aperta. Il modulo assemblee non le usa.
+        // Anteprime: non hanno un pulsantone, compaiono sotto la sezione dopo aver scelto il file.
+        const SECTION_PREVIEW = {
+            'orari-custode-import-file': 'orari-custode-import-preview',
+            'admin-import-file': 'admin-import-preview',
+            'import-millesimi-file': 'import-millesimi-dati'
+        };
+        const PREVIEW_ONLY = ['orari-custode-import-preview', 'admin-import-preview'];
+        let pageSteps = null; // pagine a passi (Crea nuovo utente): funzione che mostra il passo
+        let openSection = null; // { page, id }: resta valida se la stessa pagina si ridisegna
+        const sectionCard = (id) => document.querySelector(`#app .cb-section[data-section="${CSS.escape(id)}"]`);
+        const showSection = (id) => {
+            if (pageSteps) { pageSteps(id); return; }
+            const grid = document.getElementById('section-tiles');
+            if (!grid) return;
+            const card = id && sectionCard(id);
+            const before = openSection?.page === currentPage ? openSection.id : null;
+            openSection = card ? { page: currentPage, id } : null;
+            if (before !== (openSection?.id || null)) window.scrollTo(0, 0);
+            document.querySelectorAll('#app .cb-section').forEach(c => c.classList.toggle('cb-open', c === card || (!!card && c.classList.contains('cb-open') && c.dataset.section === SECTION_PREVIEW[id])));
+            document.querySelectorAll('#app .cb-tiles-only').forEach(e => e.classList.toggle('hidden', !!card));
+        };
+        const closeSection = () => { if (history.state?.section) history.back(); else showSection(null); };
+        window.stepBack = closeSection;
+        window.toggleGenericSection = (id) => {
+            if (openSection?.page === currentPage && openSection.id === id) { closeSection(); return; }
+            if (!document.getElementById('section-tiles') || !sectionCard(id)) return;
+            history.pushState({ page: currentPage, section: id }, '', `#${currentPage}`);
+            showSection(id);
+        };
+        window.toggleSectionDatiImportati = window.toggleGenericSection;
+        const setupSectionTiles = () => {
+            pageSteps = null;
+            const main = document.querySelector('#app main');
+            const titled = !!main?.querySelector('.section-title');
+            const sections = [...(main?.querySelectorAll('[onclick*="toggleGenericSection("], [onclick*="toggleSectionDatiImportati("]') || [])].map(header => {
+                const id = header.getAttribute('onclick').match(/\('([^']+)'\)/)[1];
+                const card = header.parentElement;
+                card.className = 'cb-section';
+                card.removeAttribute('style');
+                card.dataset.section = id;
+                const content = document.getElementById(`section-${id}-content`);
+                content.className = 'card';
+                content.removeAttribute('style');
+                // Al posto dell'intestazione resta il solo titolo, come nelle altre schermate.
+                const icon = header.querySelector('svg')?.cloneNode(true);
+                const title = header.querySelector('h3');
+                title.className = 'section-title';
+                title.removeAttribute('style');
+                const head = document.createElement('div');
+                head.className = 'cb-section-head';
+                head.append(title);
+                header.replaceWith(head);
+                return { id, head, card, title, icon };
+            });
+            if (!sections.length) return;
+            main.addEventListener('change', (e) => {
+                if (e.target.type !== 'file' || !e.target.files?.length) return;
+                const preview = SECTION_PREVIEW[e.target.closest('.cb-section')?.dataset.section];
+                if (preview) sectionCard(preview)?.classList.add('cb-open');
+            });
+            const tiles = sections.filter(x => !PREVIEW_ONLY.includes(x.id));
+            if (tiles.length === 1) { tiles[0].card.classList.add('cb-open'); return; }
+
+            const grid = document.createElement('div');
+            grid.id = 'section-tiles';
+            grid.className = 'dashboard-grid cb-tiles-only';
+            for (const { id, head, title, icon } of tiles) {
+                const tile = document.createElement('div');
+                tile.className = 'dashboard-item';
+                tile.setAttribute('role', 'button');
+                tile.tabIndex = 0;
+                tile.onclick = () => window.toggleGenericSection(id);
+                const box = document.createElement('div');
+                box.className = 'dashboard-card';
+                if (icon) { for (const a of ['width', 'height', 'style', 'class']) icon.removeAttribute(a); box.append(icon); }
+                const label = document.createElement('p');
+                // Il testo segue il titolo della sezione (es. "Dati attuali: 28" arriva dopo la lettura)
+                const copy = () => { label.textContent = title.textContent.trim(); };
+                copy();
+                new MutationObserver(copy).observe(title, { childList: true, characterData: true, subtree: true });
+                tile.append(box, label);
+                grid.append(tile);
+                const back = document.createElement('button');
+                back.type = 'button';
+                back.className = 'cb-section-back';
+                back.setAttribute('aria-label', 'Indietro');
+                const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                arrow.setAttribute('viewBox', '0 0 24 24');
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                line.setAttribute('d', 'M15.41,7.41L14,6L8,12L14,18L15.41,16.59L10.83,12L15.41,7.41Z');
+                arrow.append(line);
+                back.append(arrow);
+                back.onclick = closeSection;
+                head.prepend(back);
+            }
+            tiles[0].card.before(grid);
+            if (!titled) {
+                const h = document.createElement('h2');
+                h.className = 'section-title cb-tiles-only';
+                h.textContent = pageTitle;
+                grid.before(h);
+            }
+            showSection(openSection?.page === currentPage ? openSection.id : null);
+        };
+
         const renderCurrentPage = async () => {
             const app = document.getElementById('app');
             const renderId = ++renderSequence;
@@ -12611,6 +12867,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             if (renderId !== renderSequence) return; // nel frattempo è stata richiesta un'altra pagina
             pageRendered = true;
             app.innerHTML = content;
+            setupSectionTiles();
 
             // Reset dello scroll in alto ad ogni cambio pagina
             window.scrollTo(0, 0);
@@ -16311,11 +16568,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         tableContainer.innerHTML = generateTableHTML(jsonData);
                         saveBtnContainer.classList.remove('hidden');
 
-                        // Apre automaticamente l'anteprima al caricamento del file
-                        const previewEl = document.getElementById('section-admin-import-preview-content');
-                        if (previewEl && previewEl.classList.contains('hidden')) {
-                            window.toggleGenericSection('admin-import-preview');
-                        }
                     } catch (err) {
                         messageBox.className = 'message-box error';
                         messageBox.textContent = `Errore: ${friendlyError(err)}`;
@@ -16575,20 +16827,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         };
 
         const setupAdminUserCreationHandler = () => {
-            // Gestore per il toggle della password
-            document.querySelectorAll('.password-toggle-btn').forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    const button = e.currentTarget;
-                    const targetId = button.dataset.target;
-                    const passwordInput = document.getElementById(targetId);
-                    if (passwordInput) {
-                        const isPassword = passwordInput.type === 'password';
-                        passwordInput.type = isPassword ? 'text' : 'password';
-                        button.innerHTML = isPassword ? eyeSlashIcon : eyeIcon;
-                    }
-                });
-            });
-
             let groupedProperties = {};
 
             const findHeader = (headers, keywords) => headers.find(h => keywords.some(k => h.toLowerCase().includes(k)));
@@ -16628,7 +16866,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             // Riferimenti agli elementi del DOM
             const form = document.getElementById('admin-create-user-form');
             const tipoUtenteSelect = document.getElementById('admin-tipo-utente');
-            [...(tipoUtenteSelect?.options || [])].forEach(o => { if (o.value && !canAssignRole(o.value)) o.remove(); });
             const naturaGiuridicaContainer = document.getElementById('natura-giuridica-container');
             const personaFisicaFields = document.getElementById('persona-fisica-fields');
             const personaGiuridicaFields = document.getElementById('persona-giuridica-fields');
@@ -16668,35 +16905,48 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 searchInput.value = '';
                 clearSearchBtn.classList.add('hidden');
                 addPropertyBtn.classList.remove('hidden');
-                propertiesContainer.innerHTML = `<p class="form-label" style="color:var(--secondary-text); font-size:0.9rem;">Cerca un nominativo per caricare i dati o aggiungi le proprietà manualmente.</p>`;
+                propertiesContainer.innerHTML = '';
             };
 
+            // Persona (nome e cognome) o azienda: condòmini e consiglieri possono essere entrambe.
+            const roleInfo = () => NEW_USER_ROLES.find(r => r.id === tipoUtenteSelect.value);
+            const isCompany = () => !!roleInfo()?.company || (!!roleInfo()?.units && document.querySelector('input[name="natura-giuridica"]:checked')?.value === 'giuridica');
             const updateFormVisibility = () => {
-                const userType = tipoUtenteSelect.value;
-                const natura = document.querySelector('input[name="natura-giuridica"]:checked')?.value;
-
-                naturaGiuridicaContainer.classList.add('hidden');
-                personaFisicaFields.classList.add('hidden');
-                personaGiuridicaFields.classList.add('hidden');
-                cercaNominativoContainer.classList.add('hidden');
-
-                if (['condomino', 'consigliere'].includes(userType)) {
-                    naturaGiuridicaContainer.classList.remove('hidden');
-                    cercaNominativoContainer.classList.remove('hidden');
-                    if (natura === 'fisica') {
-                        personaFisicaFields.classList.remove('hidden');
-                    } else if (natura === 'giuridica') {
-                        personaGiuridicaFields.classList.remove('hidden');
-                    }
-                } else if (['amministratore', 'fornitore'].includes(userType)) {
-                    personaGiuridicaFields.classList.remove('hidden');
-                } else if (userType === 'custode') {
-                    personaFisicaFields.classList.remove('hidden');
-                }
+                document.getElementById('new-user-fields').classList.toggle('hidden', !roleInfo());
+                nextBtn.classList.toggle('hidden', !roleInfo());
+                nextBtn.textContent = step === 'dati' && roleInfo()?.units ? 'Continua' : 'Crea utente';
+                naturaGiuridicaContainer.classList.toggle('hidden', !roleInfo()?.units);
+                personaFisicaFields.classList.toggle('hidden', isCompany());
+                personaGiuridicaFields.classList.toggle('hidden', !isCompany());
             };
+            const dataStep = document.getElementById('new-user-data');
+            const unitsStep = document.getElementById('new-user-units');
+            const errorBox = document.getElementById('new-user-error');
+            const nextBtn = document.getElementById('new-user-next');
+            // 'dati' oppure 'unita'. Il tasto Indietro del telefono passa da qui.
+            let step = 'dati';
+            const showStep = (wanted) => {
+                step = wanted === 'unita' && roleInfo()?.units ? 'unita' : 'dati';
+                dataStep.classList.toggle('hidden', step !== 'dati');
+                unitsStep.classList.toggle('hidden', step !== 'unita');
+                document.getElementById('new-user-back').classList.toggle('hidden', step !== 'unita');
+                document.getElementById('new-user-title').textContent = step === 'unita' ? 'Unità immobiliari' : 'Crea nuovo utente';
+                errorBox.style.display = 'none';
+                updateFormVisibility();
+                window.scrollTo(0, 0);
+            };
+            const goToStep = (id) => {
+                history.pushState({ page: currentPage, section: id }, '', `#${currentPage}`);
+                showStep(id);
+            };
+            pageSteps = showStep;
+            tipoUtenteSelect.addEventListener('change', () => {
+                errorBox.style.display = 'none';
+                document.getElementById('admin-create-user-message').style.display = 'none';
+                updateFormVisibility();
+            });
 
             loadPrerequisitesForCreation().then(() => {
-                tipoUtenteSelect.addEventListener('change', updateFormVisibility);
                 naturaGiuridicaContainer.addEventListener('change', updateFormVisibility);
 
                 searchInput?.addEventListener('input', () => renderDropdownOptions(searchInput.value));
@@ -16709,13 +16959,24 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     if (!e.target.closest('.custom-dropdown-container')) optionsContainer?.classList.add('hidden');
                 });
 
-                updateFormVisibility();
             });
 
             form?.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const messageBox = document.getElementById('admin-create-user-message');
-                messageBox.style.display = 'none';
+                errorBox.style.display = 'none';
+                // Il modulo è diviso in passi: si controllano i campi del primo, anche dal secondo.
+                const invalid = [...dataStep.querySelectorAll('input')].find(x => !x.closest('.hidden:not(#new-user-data)') && (!x.checkValidity() || (x.required && !x.value.trim())));
+                if (invalid) {
+                    if (step !== 'dati') { stepBack(); return; }
+                    errorBox.textContent = invalid.value.trim() ? 'Email non valida.' : 'Compila i campi obbligatori.';
+                    errorBox.style.display = 'block';
+                    invalid.focus();
+                    return;
+                }
+                if (step === 'dati' && roleInfo().units) { goToStep('unita'); return; }
+                nextBtn.disabled = true;
+                nextBtn.textContent = 'Creazione...';
 
                 try {
                     const propertiesForUser = [];
@@ -16738,12 +16999,12 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     let nome = '';
                     let cognome = '';
 
-                    if (personaFisicaFields.offsetParent !== null) {
-                        nome = document.getElementById('admin-nome').value;
-                        cognome = document.getElementById('admin-cognome').value;
-                    } else if (personaGiuridicaFields.offsetParent !== null) {
+                    if (isCompany()) {
                         nome = '-';
-                        cognome = document.getElementById('admin-azienda').value;
+                        cognome = document.getElementById('admin-azienda').value.trim();
+                    } else {
+                        nome = document.getElementById('admin-nome').value.trim();
+                        cognome = document.getElementById('admin-cognome').value.trim();
                     }
 
                     if (!cognome || !tipoUtente) {
@@ -16755,8 +17016,8 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         cognome: cognome,
                         tipoUtente: tipoUtente,
                         telefono: document.getElementById('admin-telefono').value,
-                        proprieta: propertiesForUser,
-                        millesimiTotali: totalMillesimi
+                        proprieta: roleInfo().units ? propertiesForUser : [],
+                        millesimiTotali: roleInfo().units ? totalMillesimi : 0
                     };
 
                     const email = document.getElementById('admin-email').value.trim();
@@ -16768,12 +17029,15 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     messageBox.style.display = 'block';
                     form.reset();
                     clearSelection();
-                    updateFormVisibility();
-
+                    tipoUtenteSelect.value = '';
+                    history.replaceState({ page: currentPage }, '', `#${currentPage}`);
+                    showStep(null);
                 } catch (error) {
-                    messageBox.className = 'message-box error';
-                    messageBox.textContent = `Errore: ${friendlyError(error)}`;
-                    messageBox.style.display = 'block';
+                    errorBox.textContent = `Errore: ${friendlyError(error)}`;
+                    errorBox.style.display = 'block';
+                    nextBtn.textContent = 'Crea utente';
+                } finally {
+                    nextBtn.disabled = false;
                 }
             });
         };
@@ -17665,7 +17929,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="rubrica-imported-container" class="data-table-container">
                             <p style="color:var(--secondary-text);">Caricamento contatti importati...</p>
@@ -17696,7 +17960,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="rubrica-manual-container" class="data-table-container">
                             <p style="color:var(--secondary-text);">Caricamento contatti manuali...</p>
@@ -17898,7 +18162,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                             <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
                                 <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
                             </svg>
-                            <span>Scorri verso destra per visualizzare tutti i dati e le icone di modifica ed eliminazione singole.</span>
+                            <span>Scorri verso destra per vedere tutto.</span>
                         </div>
                         <div id="custode-schedule-container" class="data-table-container">
                             <p style="color:var(--secondary-text);">Caricamento orari custode...</p>
@@ -20405,8 +20669,8 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
                 return `
                 <div class="property-edit-row grid grid-cols-5 gap-2 items-center" style="margin-bottom: 0.5rem;" data-row-index="${index}">
-                    <input type="text" data-field="interno" value="${escapeHtml(prop.interno || '')}" class="form-input" placeholder="ID Unità">
-                    <input type="number" step="0.01" data-field="millesimi" value="${escapeHtml(prop.millesimi || 0)}" class="form-input" placeholder="Millesimi">
+                    <input type="text" data-field="interno" value="${escapeHtml(prop.interno || '')}" class="form-input" placeholder="ID unità, es. B11/15" aria-label="ID unità">
+                    <input type="number" step="0.01" data-field="millesimi" value="${escapeHtml(prop.millesimi || '')}" class="form-input" placeholder="Millesimi, es. 12,50" aria-label="Millesimi">
                     <select data-field="gruppo" class="form-select">${groupOptionsHtml}</select>
                     <select data-field="piano" class="form-select" ${!isSupervisor ? 'disabled' : ''}>${planOptionsHtml}</select>
                     <button type="button" onclick="this.parentElement.remove()" class="btn" style="background:var(--danger); color:white; border:none; border-radius:var(--radius-sm); padding:0.8rem 0.25rem; font-size:0.8rem; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; width:100%; height:100%; box-sizing:border-box;">Rimuovi</button>
@@ -20453,26 +20717,14 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             showModal(`Modifica utente: ${escapeHtml(user.nome)} ${escapeHtml(user.cognome)}`, modalContent, 'scorri');
 
             // Add event listeners for dynamic plan selects
-            document.querySelectorAll('.property-edit-row .form-select[data-field="gruppo"]').forEach(groupSelect => {
-                groupSelect.addEventListener('change', (e) => {
-                    const row = e.target.closest('.property-edit-row');
-                    const planSelect = row.querySelector('select[data-field="piano"]');
-                    const selectedOption = e.target.options[e.target.selectedIndex];
-
-                    if (!selectedOption || !selectedOption.dataset.start) {
-                        planSelect.innerHTML = '<option>Seleziona gruppo</option>';
-                        return;
-                    }
-
-                    const start = parseInt(selectedOption.dataset.start, 10);
-                    const end = parseInt(selectedOption.dataset.end, 10);
-
-                    let planOptionsHtml = '<option value="" disabled selected>Piano...</option>';
-                    for (let i = start; i <= end; i++) {
-                        planOptionsHtml += `<option value="${i}">${i}</option>`;
-                    }
-                    planSelect.innerHTML = planOptionsHtml;
-                });
+            document.getElementById('edit-user-form').addEventListener('change', (e) => {
+                if (e.target.dataset.field !== 'gruppo') return;
+                const planSelect = e.target.closest('.property-edit-row').querySelector('select[data-field="piano"]');
+                const { start, end } = e.target.options[e.target.selectedIndex]?.dataset || {};
+                const from = parseInt(start, 10), to = parseInt(end, 10);
+                let planOptionsHtml = `<option value="">${isNaN(from) ? 'Seleziona gruppo' : 'Piano...'}</option>`;
+                for (let i = from; i <= to; i++) planOptionsHtml += `<option value="${i}">${i}</option>`;
+                planSelect.innerHTML = planOptionsHtml;
             });
         };
 
@@ -20506,42 +20758,30 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         const user = docSnap.data();
                         const userId = docSnap.id;
                         const officialNom = window.getOfficialImportNominativo({ id: userId, ...user }, user);
-                        const propertiesHtml = user.proprieta && user.proprieta.length > 0
-                            ? user.proprieta.map(p => `<li>${escapeHtml(p.interno)}: Piano ${escapeHtml(p.piano ?? 'N/A')}, ${(Number(p.millesimi) || 0).toFixed(2)} ‰ ${p.gruppo ? `- <strong>Gruppo:</strong> ${escapeHtml(p.gruppo)}` : ''}</li>`).join('')
-                            : '<li>Nessuna proprietà.</li>';
-
-                        const userObjectString = escapeHtml(JSON.stringify({ id: userId, ...user }));
-
+                        // Aziende e studi hanno "-" al posto del nome
+                        const name = [user.nome, user.cognome].filter(x => x && x !== '-').join(' ') || user.email || 'Senza nome';
+                        const role = (ROLE_LABELS[user.tipoUtente] || user.tipoUtente || 'Nessun ruolo') + (isSupervisorMember(user) ? ' · Supervisore' : '');
+                        // L'anagrafica si mostra solo se dice qualcosa in più del nome
+                        const letters = (t) => condoSearchText([t]).split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ');
+                        const registry = officialNom && officialNom !== 'Condòmino' && letters(officialNom) !== letters(name) ? officialNom : '';
+                        const units = user.proprieta || [];
+                        const small = 'font-size: 0.85rem; color: var(--secondary-text); overflow-wrap: anywhere;';
+                        const canDelete = user.tipoUtente !== 'adm' && canManageMember(user);
                         return `
-                        <div class="card" style="margin-bottom: 1rem;">
-                            <div class="list-item" style="padding:0; cursor:default; align-items: flex-start;">
-                                <div class="list-item-icon" style="margin-top: 0.5rem;"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"/></svg></div>
-                                <div class="list-item-content" style="padding-top: 0.5rem;">
-                                    <div class="title">${escapeHtml(user.nome)} ${escapeHtml(user.cognome)}</div>
-                                    <div class="subtitle">${escapeHtml(user.email)} - ${escapeHtml(user.tipoUtente)}${isSupervisorMember(user) ? ' · supervisore' : ''}</div>
-                                    ${officialNom && officialNom !== 'Condòmino' ? `
-                                    <div style="font-size: 0.75rem; color: var(--accent-color); font-weight: 700; margin-top: 0.2rem; display: flex; align-items: center; gap: 0.3rem;">
-                                        <span>Anagrafica: <strong>${escapeHtml(officialNom)}</strong></span>
-                                    </div>` : ''}
-                                </div>
-                                <div class="list-item-action flex gap-2" style="padding-top: 0.5rem;">
-                                    <button class="user-action-btn" onclick='openUserEditModal(${userObjectString})' title="Modifica utente">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-                                    </button>
-                                    ${user.tipoUtente !== 'adm' && canManageMember(user) ? `
-                                    <button class="user-action-btn" onclick="deleteUser('${escapeJsAttr(userId)}', '${escapeJsAttr(user.nome + ' ' + user.cognome)}')" title="Elimina utente">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-                                    </button>
-                                    ` : ''}
-                                </div>
+                        <div class="card cb-user-card" style="margin-bottom: 0.75rem; padding: 1rem;">
+                            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem;">
+                                <div style="font-weight: 700; font-size: 1.05rem; line-height: 1.35; min-width: 0; overflow-wrap: anywhere;">${escapeHtml(name)}</div>
+                                <span class="cb-user-role" style="flex-shrink: 0; white-space: nowrap; background: rgba(29, 185, 84, 0.15); color: var(--accent-color); border: 1px solid rgba(29, 185, 84, 0.3); font-weight: 700; font-size: 0.72rem; line-height: 1.3; padding: 0.22rem 0.6rem; border-radius: 99px;">${escapeHtml(role)}</span>
                             </div>
-                            <div style="padding-left: 64px; margin-top: 0.5rem; font-size: 0.9rem;">
-                                <strong class="form-label" style="color:var(--primary-text);">Proprietà e millesimi:</strong>
-                                <ul style="list-style-type: disc; margin-left: 20px; color: var(--secondary-text);">
-                                   ${propertiesHtml}
-                                </ul>
-                                <hr style="border-color: var(--surface-color); margin: 0.75rem 0;">
-                                <div style="display:flex; justify-content:space-between; font-weight:600;"><span>Millesimi totali:</span><span>${(user.millesimiTotali || 0).toFixed(2)} ‰</span></div>
+                            <div style="${small} margin-top: 0.15rem;">${escapeHtml(user.email || '')}</div>
+                            ${registry ? `<div style="${small}">Anagrafica: ${escapeHtml(registry)}</div>` : ''}
+                            <div style="margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--surface-color-light);">
+                                ${units.map(u => `<div style="display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.88rem; line-height: 1.6;"><span style="min-width: 0; overflow-wrap: anywhere;">${escapeHtml([u.interno, (u.piano ?? '') !== '' ? 'Piano ' + u.piano : '', u.gruppo].filter(Boolean).join(' · '))}</span><span style="white-space: nowrap; font-weight: 600;">${escapeHtml((Number(u.millesimi) || 0).toFixed(2))} ‰</span></div>`).join('') || `<div style="${small}">Nessuna proprietà</div>`}
+                                ${units.length > 1 ? `<div style="display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.88rem; font-weight: 700; margin-top: 0.3rem;"><span>Totale</span><span style="color: var(--accent-color);">${escapeHtml((user.millesimiTotali || 0).toFixed(2))} ‰</span></div>` : ''}
+                            </div>
+                            <div style="display: grid; grid-template-columns: ${canDelete ? '1fr 1fr' : '1fr'}; gap: 0.6rem; margin-top: 0.85rem;">
+                                ${pillBtn(`openUserEditModal(${JSON.stringify({ id: userId, ...user })})`, 'Modifica')}
+                                ${canDelete ? pillBtn(`deleteUser('${escapeJsAttr(userId)}', ${JSON.stringify(name)})`, 'Elimina', true) : ''}
                             </div>
                         </div>`;
                     }).join("");
@@ -44553,19 +44793,21 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
             if (!container) return;
 
             const groupOptionsHtml = availableGroups.map(group =>
-                `<option value="${escapeHtml(group.name)}">${escapeHtml(group.name)}</option>`
+                `<option value="${escapeHtml(group.name)}" data-start="${escapeHtml(group.startPlan)}" data-end="${escapeHtml(group.endPlan)}">${escapeHtml(group.name)}</option>`
             ).join('');
+            const withPlan = !!container.closest('#edit-user-form');
 
             const newRow = document.createElement('div');
-            newRow.className = 'property-edit-row grid grid-cols-4 gap-2 items-center';
+            newRow.className = `property-edit-row grid ${withPlan ? 'grid-cols-5' : 'grid-cols-4'} gap-2 items-center`;
             newRow.style.marginBottom = '0.5rem';
             newRow.innerHTML = `
-                <input type="text" data-field="interno" value="" class="form-input" placeholder="ID Unità">
-                <input type="number" step="0.01" data-field="millesimi" value="0" class="form-input" placeholder="Millesimi">
+                <input type="text" data-field="interno" value="" class="form-input" placeholder="ID unità, es. B11/15" aria-label="ID unità">
+                <input type="number" step="0.01" data-field="millesimi" value="" class="form-input" placeholder="Millesimi, es. 12,50" aria-label="Millesimi">
                 <select data-field="gruppo" class="form-select">
                     <option value="">Nessun Gruppo</option>
                     ${groupOptionsHtml}
                 </select>
+                ${withPlan ? '<select data-field="piano" class="form-select" aria-label="Piano"><option value="">Seleziona gruppo</option></select>' : ''}
                 <button type="button" onclick="this.parentElement.remove()" class="btn" style="background:var(--danger); color:white; border:none; border-radius:var(--radius-sm); padding:0.8rem 0.25rem; font-size:0.8rem; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; width:100%; height:100%; box-sizing:border-box;">Rimuovi</button>
             `;
             const hint = container.querySelector('p');
@@ -44604,7 +44846,10 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
                     renderCurrentPage();
                 } else if (newPage !== currentPage) {
                     currentPage = newPage;
+                    openSection = event.state.section ? { page: newPage, id: event.state.section } : null;
                     renderCurrentPage();
+                } else {
+                    showSection(event.state.section || null); // stessa pagina: dentro o fuori da una sezione
                 }
             } else {
                 // Se lo stato è nullo, potrebbe essere la prima pagina caricata.
@@ -45595,16 +45840,7 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
         };
         window.downloadImportedUnitsExcel = downloadImportedUnitsExcel;
 
-        window.toggleSectionDatiImportati = (sectionId) => {
-            const content = document.getElementById(`section-${sectionId}-content`);
-            const icon = document.getElementById(`toggle-${sectionId}-icon`);
-            if (!content) return;
-            const isHidden = content.classList.toggle('hidden');
-            if (icon) {
-                icon.textContent = isHidden ? 'Espandi ▼' : 'Comprimi ▲';
-            }
-        };
-        window.toggleGenericSection = window.toggleSectionDatiImportati;
+        // toggleGenericSection e toggleSectionDatiImportati sono in "SEZIONI A PULSANTONI".
 
     </script>
 </body>
