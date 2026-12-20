@@ -1,5 +1,5 @@
 // Definiamo nuovo nome per la cache
-const CACHE_NAME = 'condo-hub-v1.55';
+const CACHE_NAME = 'condo-hub-v1.56';
 
 // Elenco dei file fondamentali da salvare per il funzionamento offline
 const URLS_TO_CACHE = [
@@ -17,7 +17,15 @@ const URLS_TO_CACHE = [
   './libs/jspdf.plugin.autotable.min.js',
   './libs/xlsx.full.min.js',
   './libs/qrcode.min.js',
-  './libs/html5-qrcode.min.js'
+  './libs/html5-qrcode.min.js',
+  // Libreria Firebase: senza, offline l'app non parte. Stessa versione scritta in index.html.
+  'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js',
+  'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js',
+  'https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js',
+  'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js',
+  'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js',
+  'https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js',
+  'https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js'
 ];
 
 // Quando il service worker viene installato, apriamo la cache e salviamo i file

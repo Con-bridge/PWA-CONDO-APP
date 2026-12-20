@@ -4074,13 +4074,13 @@
     </div>
 
     <script type="module">
-        import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, updateEmail, verifyBeforeUpdateEmail, reauthenticateWithCredential, EmailAuthProvider, sendEmailVerification, RecaptchaVerifier, linkWithPhoneNumber, unlink, deleteUser as deleteAuthUser } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
-        import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js';
-        import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check.js';
-        import { initializeFirestore, collectionGroup, persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence, doc, setDoc, getDoc, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, updateDoc, where, getDocs, deleteDoc, runTransaction, arrayUnion, writeBatch, startAfter, Timestamp, GeoPoint, Bytes, DocumentReference, FieldValue } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
-        import { getStorage, ref, listAll, uploadBytes, getDownloadURL, deleteObject, uploadBytesResumable, getBlob, getMetadata } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js';
-        import { getMessaging, getToken, onMessage } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging.js';
+        import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, updateEmail, verifyBeforeUpdateEmail, reauthenticateWithCredential, EmailAuthProvider, sendEmailVerification, RecaptchaVerifier, linkWithPhoneNumber, unlink, deleteUser as deleteAuthUser } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+        import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js';
+        import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js';
+        import { initializeFirestore, collectionGroup, persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence, doc, setDoc, getDoc, collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, updateDoc, where, getDocs, deleteDoc, runTransaction, arrayUnion, writeBatch, startAfter, Timestamp, GeoPoint, Bytes, DocumentReference, FieldValue } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+        import { getStorage, ref, listAll, uploadBytes, getDownloadURL, deleteObject, uploadBytesResumable, getBlob, getMetadata } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js';
+        import { getMessaging, getToken, onMessage } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js';
 
         // ===== SICUREZZA: escaping HTML per prevenire XSS (stored/reflected) =====
         // Converte qualsiasi valore in testo sicuro da inserire dentro innerHTML.
@@ -4512,7 +4512,11 @@
         const messaging = getMessaging(app);
         // Cloud Functions (codebase "accounts"): eliminazione completa degli account.
         const cloudFunctions = getFunctions(app, 'us-central1');
-        const callFunction = (name, data) => httpsCallable(cloudFunctions, name)(data).then(r => r.data);
+        // La libreria aggiunge lo stato HTTP in coda ai messaggi (" [403]"): qui si toglie, l'utente legge solo il testo.
+        const callFunction = (name, data) => httpsCallable(cloudFunctions, name)(data).then(r => r.data, (error) => {
+            if (error && typeof error.message === 'string') error.message = error.message.replace(/ \[\d{1,3}\]$/, '');
+            throw error;
+        });
         // Messaggio leggibile dagli errori delle funzioni callable.
         const functionErrorMessage = (error) => friendlyError(error);
 
@@ -7203,7 +7207,14 @@
             }
 
             if (currentUser) rememberCondo(currentUser.uid, null);
-            await signOut(auth);
+            try {
+                await signOut(auth);
+            } catch (err) {
+                // Archivio del browser bloccato (es. da un'altra scheda): l'accesso è ancora salvato sul dispositivo.
+                console.warn("Uscita non riuscita:", err);
+                await customAlert("Uscita non riuscita. Chiudi le altre schede dell'app e riprova.");
+                return;
+            }
             // Azzera subito lo stato di sessione: nessuna pagina interna resta raggiungibile
             // (es. con il tasto "indietro") nell'attesa di onAuthStateChanged.
             currentUser = null;
