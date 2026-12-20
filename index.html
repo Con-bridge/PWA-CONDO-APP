@@ -1850,6 +1850,256 @@
             overflow-wrap: anywhere;
         }
 
+        /* Moduli in due passi, allegati e caselle */
+        .cb-step-count {
+            margin-left: auto;
+            color: var(--secondary-text);
+            font-size: 0.85rem;
+        }
+
+        .cb-attach {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.7rem;
+            border: 1.5px dashed var(--secondary-text);
+            border-radius: var(--radius-sm);
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .cb-attach svg {
+            width: 20px;
+            height: 20px;
+            color: var(--accent-color);
+        }
+
+        .attachment-previews:empty {
+            display: none;
+        }
+
+        .cb-check {
+            margin: 0.6rem 0 !important;
+            padding: 0.65rem 0.8rem;
+            font-size: 0.92rem;
+        }
+
+        .cb-two {
+            display: grid;
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            gap: 0.6rem;
+        }
+
+        .cb-two .form-input {
+            height: 46px;
+        }
+
+        .cb-option-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .cb-option-row button {
+            flex-shrink: 0;
+            width: 44px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: var(--surface-color-light);
+            color: var(--primary-text);
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        .cb-period {
+            margin: 0 0 0.6rem;
+            color: var(--secondary-text);
+            font-size: 0.8rem;
+        }
+
+        /* Scheda di una segnalazione */
+        .cb-poll-state.cb-red {
+            background: rgba(231, 76, 60, 0.18);
+            color: var(--danger);
+        }
+
+        .cb-poll-state.cb-yellow {
+            background: rgba(241, 196, 15, 0.16);
+            color: var(--warning);
+        }
+
+        .cb-report-kind {
+            margin: 0 0 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .cb-report-kind.cb-urgent {
+            color: var(--danger);
+        }
+
+        .cb-report-data {
+            margin: 0 0 0.6rem;
+            padding: 0.55rem 0.8rem;
+            border-radius: var(--radius-sm);
+            background: var(--surface-color-light);
+            font-size: 0.86rem;
+        }
+
+        .cb-report-data > div {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.1rem 0;
+        }
+
+        .cb-report-data dt {
+            flex-shrink: 0;
+            color: var(--secondary-text);
+        }
+
+        .cb-report-data dd {
+            margin: 0;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .cb-report-files {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+            gap: 0.5rem;
+            margin: 0.5rem 0;
+        }
+
+        .cb-report-file {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            border-radius: var(--radius-sm);
+            background: var(--surface-color-light);
+            color: var(--accent-color);
+            font-size: 0.72rem;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .cb-report-file :is(img, video) {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .cb-report-updates {
+            margin: 0.5rem 0;
+        }
+
+        .cb-report-updates summary {
+            padding: 0.35rem 0;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .cb-news {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            margin-left: 0.5rem;
+            border-radius: 50%;
+            background: var(--danger);
+        }
+
+        .cb-report-update {
+            padding: 0.5rem 0;
+            border-top: 1px solid var(--surface-color-light);
+        }
+
+        .cb-report-update span {
+            color: var(--secondary-text);
+            font-size: 0.78rem;
+        }
+
+        .cb-report-update p {
+            margin: 0.1rem 0 0;
+            font-size: 0.9rem;
+            overflow-wrap: anywhere;
+        }
+
+        .cb-report-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-top: 0.75rem;
+        }
+
+        .cb-report-actions .btn {
+            flex: 1 1 calc(50% - 0.3rem);
+            min-width: max-content;
+            height: 40px;
+            padding: 0 0.6rem;
+            border-radius: 99px;
+            background: var(--surface-color-light) !important;
+            color: var(--primary-text) !important;
+            font-size: 0.86rem;
+            white-space: nowrap;
+        }
+
+        .cb-report-actions .btn-primary {
+            order: -1;
+            flex-basis: 100%;
+            background: var(--accent-color) !important;
+            color: #000 !important;
+        }
+
+        /* Elenchi di persone e statistiche */
+        .cb-user-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+            gap: 0.6rem;
+        }
+
+        .cb-user-grid .cb-head-card {
+            margin: 0;
+        }
+
+        .cb-user-line {
+            margin: 0;
+            color: var(--secondary-text);
+            font-size: 0.86rem;
+            overflow-wrap: anywhere;
+        }
+
+        .cb-filters.cb-filters-pairs > .form-group {
+            grid-column: auto !important;
+        }
+
+        .cb-stat-card .cb-counter {
+            background: var(--surface-color-light);
+            padding: 0.45rem 0.2rem;
+        }
+
+        .cb-stat-card .cb-counter strong {
+            font-size: 1.1rem;
+        }
+
+        .cb-stat-card .cb-counter span {
+            font-size: 0.75rem;
+        }
+
+        .cb-tabs.cb-three {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        @media (max-width: 1023px) {
+            .cb-on-page tbody tr {
+                background: var(--surface-color);
+            }
+        }
+
         /* Selettore tra due elenchi */
         .cb-tabs {
             display: grid;
@@ -6114,7 +6364,7 @@
                 const title = data.find(i => /nominativo|^nome|contatto|titolo|^intervento/i.test(labels[i])) ?? data[0];
                 for (const tr of rows) [...tr.cells].forEach((td, i) => {
                     const check = td.querySelector('input[type="checkbox"]'), buttons = td.querySelector('.btn-icon');
-                    const empty = !td.children.length && /^[\s–-]*$/.test(td.textContent);
+                    const empty = !td.children.length && /^([\s–-]*|N\/[DA])$/.test(td.textContent.trim());
                     td.className = check ? 'cb-card-check' : buttons ? 'cb-card-actions' : i === title ? 'cb-card-title' : empty ? 'cb-card-empty' : '';
                     if (!check && !buttons && td.colSpan === 1) td.dataset.label = labels[i] || '';
                     if (i === title && empty) td.dataset.none = 'Senza nome';
@@ -7132,12 +7382,7 @@
             if (currentAdministrativePeriod) {
                 const startDate = currentAdministrativePeriod.startDate.toDate().toLocaleDateString('it-IT');
                 const endDate = currentAdministrativePeriod.endDate.toDate().toLocaleDateString('it-IT');
-                return `
-                <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid var(--accent-color);">
-                    <p style="font-weight: 500; color: var(--secondary-text);">
-                        Periodo Amministrativo Corrente: <strong style="color: var(--primary-text);">${escapeHtml(currentAdministrativePeriod.year)}</strong> (dal ${startDate} al ${endDate})
-                    </p>
-                </div>`;
+                return `<p class="cb-period">${escapeHtml(currentAdministrativePeriod.year)} · dal ${startDate} al ${endDate}</p>`;
             }
             return '';
         };
@@ -7587,7 +7832,7 @@
             "solo-segnalazione": "Solo segnalazione",
             "contabilita": "Contabilità",
             "richiesta-intervento-propria": "Richiesta d'intervento",
-            "richiesta-intervento-danno": "Richiesta d'intervento per danno propria UI da altre parti",
+            "richiesta-intervento-danno": "Danno causato da un'altra U.I.",
             "altre-richieste": "Altre richieste",
             // Legacy support for old values
             alta: "Alta",
@@ -8119,56 +8364,21 @@
         const renderStatisticheCondomini = () => `
             ${renderHeader('Statistiche')}
             <main>
-                <div class="card" style="margin-bottom: 1.5rem;">
-                    <h3 class="card-title">Filtra statistiche</h3>
-                    <form id="stats-filter-form" class="space-y-4">
-                        <div class="form-group">
-                            <label for="condo-filter" class="form-label">Condominio / gruppo</label>
-                            <select id="condo-filter" class="form-select">
-                                <option value="all">Tutti i gruppi</option>
-                                <!-- Options will be populated by JS -->
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="activity-type-filter" class="form-label">Tipo di attività</label>
-                            <select id="activity-type-filter" class="form-select">
-                                <option value="all">Tutte le attività</option>
-                                <option value="communications">Comunicazioni</option>
-                                <option value="reports">Segnalazioni</option>
-                                <option value="polls">Sondaggi</option>
-                            </select>
-                        </div>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div class="form-group">
-                                <label for="start-date" class="form-label">Data inizio</label>
-                                <input type="date" id="start-date" class="form-input">
-                            </div>
-                            <div class="form-group">
-                                <label for="end-date" class="form-label">Data fine</label>
-                                <input type="date" id="end-date" class="form-input">
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <button type="submit" class="btn btn-primary" style="flex:1; padding-left:0.5rem; padding-right:0.5rem; white-space:nowrap;">Applica filtri</button>
-                            <button type="reset" id="reset-stats-filters-btn" class="btn btn-secondary" style="flex:1;">Resetta</button>
-                        </div>
-                    </form>
-                </div>
-                <div class="card">
-                    <h2 class="section-title">Riepilogo attività per gruppo</h2>
-                    <button class="pdf-download-btn w-full btn btn-primary" id="condo-stats-pdf-btn" onclick="downloadCondoStatsPDF()" style="display: none; width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
-                        Scarica PDF
-                    </button>
-                    <div style="background: rgba(255, 255, 255, 0.05); border-left: 3px solid var(--accent-color); padding: 0.65rem 0.85rem; border-radius: 6px; font-size: 0.82rem; color: var(--secondary-text); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; line-height: 1.4;">
-                        <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
-                            <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
-                        </svg>
-                        <span>Scorri verso destra per vedere tutto.</span>
-                    </div>
-                    <div id="condo-stats-container" class="data-table-container">
-                        <p style="color:var(--secondary-text);">Applica i filtri per visualizzare le statistiche...</p>
-                    </div>
-                </div>
+                <div class="cb-section-head"><h2 class="section-title">Statistiche</h2><button type="button" class="pdf-download-btn" id="condo-stats-pdf-btn" onclick="downloadCondoStatsPDF()" style="display: none;"></button></div>
+                <form id="stats-filter-form" class="cb-filters cb-filters-pairs">
+                    <div class="form-group"><label for="condo-filter" class="form-label">Gruppo</label><select id="condo-filter" class="form-select"><option value="all">Tutti i gruppi</option></select></div>
+                    <div class="form-group"><label for="activity-type-filter" class="form-label">Attività</label>
+                        <select id="activity-type-filter" class="form-select">
+                            <option value="all">Tutte</option>
+                            <option value="communications">Comunicazioni</option>
+                            <option value="reports">Segnalazioni</option>
+                            <option value="polls">Sondaggi</option>
+                        </select></div>
+                    <div class="form-group"><label for="start-date" class="form-label">Dal</label><input type="date" id="start-date" class="form-input"></div>
+                    <div class="form-group"><label for="end-date" class="form-label">Al</label><input type="date" id="end-date" class="form-input"></div>
+                </form>
+                <div id="condo-stats-container"><p class="cb-cards-none">Caricamento...</p></div>
+                <button type="button" id="reset-stats-filters-btn" class="btn btn-secondary cb-btn-half hidden" style="width: 100%;">Rimuovi filtri</button>
             </main>
             ${renderBottomNavigation()}
         `;
@@ -8199,24 +8409,24 @@
                 condoFilterSelect.innerHTML += '<option disabled>Errore nel caricamento</option>';
             }
 
-            const handleFilter = (e) => {
-                if (e) e.preventDefault();
+            // I filtri valgono appena scelti.
+            const refresh = () => {
+                const set = document.getElementById('start-date').value || document.getElementById('end-date').value || condoFilterSelect.value !== 'all' || document.getElementById('activity-type-filter').value !== 'all';
+                resetBtn.classList.toggle('hidden', !set);
                 loadCondoStats();
             };
-
-            filterForm.addEventListener('submit', handleFilter);
-            resetBtn.addEventListener('click', () => {
-                filterForm.reset();
-                setTimeout(handleFilter, 0);
-            });
+            filterForm.addEventListener('submit', (e) => e.preventDefault());
+            filterForm.addEventListener('change', refresh);
+            resetBtn.addEventListener('click', () => { filterForm.reset(); refresh(); });
 
             loadCondoStats();
         };
 
+        let statsLoadSequence = 0;
         const loadCondoStats = async () => {
             const container = document.getElementById('condo-stats-container');
             if (!container) return;
-            container.innerHTML = '<p style="color:var(--secondary-text);">Caricamento statistiche...</p>';
+            const loadId = ++statsLoadSequence; // filtri cambiati durante la lettura: vale solo l'ultima
 
             try {
                 const startDateInput = document.getElementById('start-date')?.value;
@@ -8305,7 +8515,7 @@
 
                 // 4. Calculate Grand Totals directly from snapshots
                 const grandTotals = {
-                    communications: commsSnapshot.size,
+                    communications: commsSnapshot.size ?? 0,
                     reports: reportsSnapshot.size,
                     polls: pollsSnapshot.size
                 };
@@ -8314,41 +8524,18 @@
                 const selectedCondo = document.getElementById('condo-filter')?.value || 'all';
                 const selectedActivity = document.getElementById('activity-type-filter')?.value || 'all';
 
-                let tableHtml = `<table class="data-table"><thead><tr><th>Condominio / gruppo</th>`;
-                if (selectedActivity === 'all' || selectedActivity === 'communications') tableHtml += `<th style="text-align:center;">Comunicazioni</th>`;
-                if (selectedActivity === 'all' || selectedActivity === 'reports') tableHtml += `<th style="text-align:center;">Segnalazioni</th>`;
-                if (selectedActivity === 'all' || selectedActivity === 'polls') tableHtml += `<th style="text-align:center;">Sondaggi</th>`;
-                tableHtml += `</tr></thead><tbody>`;
+                if (loadId !== statsLoadSequence || !container.isConnected) return;
 
-                const buildRow = (label, data) => {
-                    let rowHtml = `<tr><td data-label="Gruppo">${escapeHtml(label)}</td>`;
-                    if (selectedActivity === 'all' || selectedActivity === 'communications') rowHtml += `<td data-label="Comunicazioni" style="text-align:center;">${escapeHtml(data.communications)}</td>`;
-                    if (selectedActivity === 'all' || selectedActivity === 'reports') rowHtml += `<td data-label="Segnalazioni" style="text-align:center;">${escapeHtml(data.reports)}</td>`;
-                    if (selectedActivity === 'all' || selectedActivity === 'polls') rowHtml += `<td data-label="Sondaggi" style="text-align:center;">${escapeHtml(data.polls)}</td>`;
-                    return rowHtml + `</tr>`;
-                };
-
-                if (selectedCondo === 'all') {
-                    allGroupNames.forEach(groupName => { tableHtml += buildRow(groupName, stats[groupName]); });
-                } else if (selectedCondo === 'intero_condominio') {
-                    tableHtml += buildRow('Intero Condominio', grandTotals);
-                } else {
-                    if (stats[selectedCondo]) { tableHtml += buildRow(selectedCondo, stats[selectedCondo]); }
-                }
-
-                tableHtml += '</tbody>';
-
-                // Add Total Row only for 'all' view
-                if (selectedCondo === 'all') {
-                    tableHtml += `<tfoot style="font-weight:bold; background-color: var(--surface-color-light); border-top: 2px solid var(--surface-color);">`;
-                    tableHtml += buildRow('Totale', grandTotals);
-                    tableHtml += `</tfoot>`;
-                }
-
-                tableHtml += '</table>';
-                container.innerHTML = tableHtml;
-
-                // Mostra il pulsante PDF
+                const kinds = [['communications', 'Comunicazioni'], ['reports', 'Segnalazioni'], ['polls', 'Sondaggi']].filter(([k]) => selectedActivity === 'all' || selectedActivity === k);
+                const rows = selectedCondo === 'all' ? allGroupNames.map(g => [g, stats[g]]) : stats[selectedCondo] ? [[selectedCondo, stats[selectedCondo]]] : [];
+                const top = selectedCondo === 'all' || selectedCondo === 'intero_condominio' ? ['Intero condominio', grandTotals] : rows.shift() || [selectedCondo, {}];
+                const numbers = (data, small = false) => `<div class="cb-counters" style="grid-template-columns: repeat(${escapeHtml(kinds.length)}, minmax(0, 1fr));${small ? ' margin: 0;' : ''}">${kinds.map(([k, label]) => `<div class="cb-counter"><strong${small ? '' : ' style="color: var(--accent-color);"'}>${escapeHtml(data[k] || 0)}</strong><span>${escapeHtml(label)}</span></div>`).join('')}</div>`;
+                const table = [...rows, ...(selectedCondo === 'all' ? [['Totale', grandTotals]] : [top])];
+                container.innerHTML = `
+                    <h3 class="cb-voters-title">${escapeHtml(top[0])}</h3>
+                    ${numbers(top[1])}
+                    ${rows.map(([name, data]) => `<div class="cb-head-card cb-stat-card"><div class="cb-head-name"><strong>${escapeHtml(name)}</strong></div>${numbers(data, true)}</div>`).join('')}
+                    <table class="data-table hidden"><thead><tr><th>Condominio / gruppo</th>${kinds.map(([, label]) => `<th>${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${table.map(([name, data]) => `<tr><td>${escapeHtml(name)}</td>${kinds.map(([k]) => `<td>${escapeHtml(data[k] || 0)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
                 const pdfBtn = document.getElementById('condo-stats-pdf-btn');
                 if (pdfBtn) pdfBtn.style.display = 'flex';
 
@@ -8372,58 +8559,70 @@
     ${renderBottomNavigation()}
 `;
 
+        // Campo per gli allegati, uguale in tutti i moduli.
+        const attachFieldHtml = (input, accept, onchange, previews, label) => `
+                        <div class="form-group">
+                            <label for="${escapeHtml(input)}" class="cb-attach"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.5,6V17.5A4,4 0 0,1 12.5,21.5A4,4 0 0,1 8.5,17.5V5A2.5,2.5 0 0,1 11,2.5A2.5,2.5 0 0,1 13.5,5V15.5A1,1 0 0,1 12.5,16.5A1,1 0 0,1 11.5,15.5V6H10V15.5A2.5,2.5 0 0,0 12.5,18A2.5,2.5 0 0,0 15,15.5V5A4,4 0 0,0 11,1A4,4 0 0,0 7,5V17.5A5.5,5.5 0 0,0 12.5,23A5.5,5.5 0 0,0 18,17.5V6H16.5Z"/></svg>${escapeHtml(label)}</label>
+                            <input type="file" id="${escapeHtml(input)}" class="hidden" multiple accept="${escapeHtml(accept)}" onchange="${escapeHtml(onchange)}(event)">
+                            <div id="${escapeHtml(previews)}" class="attachment-previews"></div>
+                        </div>`;
+        const checkFieldHtml = (id, label, extraId = '', hidden = false) => `
+                        <label${extraId ? ` id="${escapeHtml(extraId)}"` : ''} class="permission-item cb-permission cb-check${hidden ? ' hidden' : ''}"><span>${escapeHtml(label)}</span><input type="checkbox" id="${escapeHtml(id)}" class="form-check-input"></label>`;
+        // Moduli in due passi: ogni .cb-step ha il suo titolo; "Avanti" controlla i campi del primo.
+        const stepHeadHtml = (title) => `
+                <div class="cb-section-head">
+                    <button type="button" id="form-step-back" class="cb-section-back hidden" aria-label="Indietro" onclick="stepBack()"><svg viewBox="0 0 24 24"><path d="M15.41,7.41L14,6L8,12L14,18L15.41,16.59L10.83,12L15.41,7.41Z"/></svg></button>
+                    <h2 id="form-step-title" class="section-title">${escapeHtml(title)}</h2>
+                    <span id="form-step-count" class="cb-step-count">1 di 2</span>
+                </div>`;
+        const stepNextHtml = '<button type="button" id="form-step-next" class="btn btn-primary" style="width: 100%;">Avanti</button>';
+        const setupFormSteps = (form) => {
+            const steps = [...form.querySelectorAll('.cb-step')];
+            pageSteps = (id) => {
+                const n = id ? 1 : 0;
+                steps.forEach((step, i) => step.classList.toggle('hidden', i !== n));
+                document.getElementById('form-step-title').textContent = steps[n].dataset.title;
+                document.getElementById('form-step-back').classList.toggle('hidden', !n);
+                document.getElementById('form-step-count').textContent = `${n + 1} di 2`;
+                window.scrollTo(0, 0);
+            };
+            // Tornando qui da un'altra pagina si riparte dal primo passo.
+            if (history.state?.section) history.replaceState({ page: currentPage }, '', `#${currentPage}`);
+            const next = () => {
+                for (const el of steps[0].querySelectorAll('input, select, textarea')) if (!el.reportValidity()) return;
+                history.pushState({ page: currentPage, section: 'passo2' }, '', `#${currentPage}`);
+                pageSteps('passo2');
+            };
+            document.getElementById('form-step-next').addEventListener('click', next);
+            steps[0].addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); next(); } });
+            form.addEventListener('reset', () => { if (!steps[1].classList.contains('hidden')) window.stepBack(); }); // modulo inviato
+        };
+
         const renderBachecaCrea = () => {
             const canUpload = ['amministratore', 'consigliere', 'adm'].includes(userProfile?.tipoUtente);
-
-            const uploadSectionHtml = canUpload ? `
-            <div>
-                <label class="form-label">Allegati (foto, documenti)</label>
-                <div class="attachment-upload-container" onclick="document.getElementById('comm-attachments').click()">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="margin: 0 auto 0.5rem; color: var(--secondary-text);"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
-                    Tocca per aggiungere file
-                </div>
-                <input type="file" id="comm-attachments" class="hidden" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" onchange="handleCommunicationFileSelection(event)">
-                <div id="comm-attachment-previews-container" class="attachment-previews"></div>
-            </div>
-        ` : '';
 
             return `
             ${renderHeader('Nuova comunicazione')}
             <main>
-                <div class="card" style="margin-bottom:2rem;">
-                    <h3 class="card-title">Nuova comunicazione</h3>
-                    <div id="comm-creation-message" class="message-box"></div>
-                    <form id="create-communication-form" class="space-y-4">
-                        <div><label for="comm-title" class="form-label">Titolo</label><input type="text" id="comm-title" required class="form-input" placeholder="Es. Interruzione acqua"></div>
-                        <div><label for="comm-content" class="form-label">Messaggio</label><textarea id="comm-content" rows="4" required class="form-textarea" placeholder="Scrivi qui..."></textarea></div>
-                        <div>
-                            <label for="comm-target-group" class="form-label">Destinatari</label>
-                            <select id="comm-target-group" class="form-select">
-                                <option value="Tutti">Intero condominio</option>
-                                <!-- Groups will be populated dynamically -->
-                            </select>
-                        </div>
-
-                        
-                        ${['adm', 'consigliere', 'amministratore'].includes(userProfile?.tipoUtente) ? `
+                <h2 class="section-title">Nuova comunicazione</h2>
+                <div id="comm-creation-message" class="message-box"></div>
+                <div class="card cb-form-compact" style="padding: 1rem;">
+                    <form id="create-communication-form" class="cb-form-tight">
+                        <div class="form-group"><label for="comm-title" class="form-label">Titolo</label><input type="text" id="comm-title" required class="form-input" placeholder="Es. Interruzione acqua"></div>
+                        <div class="form-group"><label for="comm-content" class="form-label">Messaggio</label><textarea id="comm-content" rows="4" required class="form-textarea" placeholder="Scrivi qui..."></textarea></div>
                         <div class="form-group">
-                            <label class="flex items-center gap-3 p-3 rounded-md cursor-pointer" style="background-color: var(--surface-color-light);">
-                                <input type="checkbox" id="comm-forward-custode" style="width: 20px; height: 20px; accent-color: var(--accent-color); flex-shrink: 0;">
-                                <span class="font-medium">Da comunicare al custode</span>
-                            </label>
+                            <label for="comm-target-group" class="form-label">Destinatari</label>
+                            <select id="comm-target-group" class="form-select"><option value="Tutti">Intero condominio</option></select>
                         </div>
-                        ` : ''}
-                        
-                        ${uploadSectionHtml}
-                        <div class="flex justify-end"><button type="submit" id="publish-comm-btn" class="btn btn-primary">Pubblica</button></div>
+                        ${['adm', 'consigliere', 'amministratore'].includes(userProfile?.tipoUtente) ? checkFieldHtml('comm-forward-custode', 'Comunica anche al custode') : ''}
+                        ${canUpload ? attachFieldHtml('comm-attachments', 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt', 'handleCommunicationFileSelection', 'comm-attachment-previews-container', 'Aggiungi foto o documenti') : ''}
+                        <button type="submit" id="publish-comm-btn" class="btn btn-primary" style="width: 100%;">Pubblica</button>
                     </form>
                 </div>
             </main>
             ${renderBottomNavigation()}
         `;
         };
-
-
 
         const renderBacheca = () => {
             const canCreate = ['amministratore', 'adm', 'consigliere'].includes(userProfile?.tipoUtente);
@@ -8500,51 +8699,36 @@
         const renderSondaggiCrea = () => `
             ${renderHeader('Crea sondaggio')}
             <main>
-                <div class="card">
-                    <h3 class="card-title">Crea un nuovo sondaggio</h3>
-                    <div id="poll-creation-message" class="message-box"></div>
-                    <form id="create-poll-form" class="space-y-4">
-                                            <div><label class="form-label">Tipo di sondaggio</label>
-                        <select id="poll-type" required class="form-select">
-                            <option value="">Seleziona tipo...</option>
-                            <option value="condomini">Tutti i condomini (o un solo gruppo)</option>
-                            <option value="supervisor-consiglieri">Solo i consiglieri</option>
-                        </select>
-                    </div>
-                    <!-- NUOVO: Sezione per la selezione del target dei condomini -->
-                    <div id="poll-target-condomini-container" class="form-group hidden">
-                        <label for="poll-target-group" class="form-label">Rivolto a</label>
-                        <select id="poll-target-group" class="form-select">
-                            <option value="Tutti">Intero condominio</option>
-                            <!-- I gruppi verranno popolati dinamicamente -->
-                        </select>
-                    </div>
-                        <div><label class="form-label">Titolo</label><input type="text" id="poll-title" required class="form-input"></div>
-                        <div><label class="form-label">Descrizione (opzionale)</label><textarea id="poll-description" rows="3" class="form-textarea"></textarea></div>
-                        <div><label class="form-label">Opzioni</label><div id="poll-options-list" class="space-y-4"></div><button type="button" id="add-poll-option" class="btn btn-secondary mt-4">Aggiungi opzione</button></div>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div><label class="form-label">Data fine</label><input type="date" id="poll-deadline" required class="form-input"></div>
-                            <div><label class="form-label">Ora fine</label><input type="time" id="poll-deadline-time" required class="form-input"></div>
+                ${stepHeadHtml('Nuovo sondaggio')}
+                <div id="poll-creation-message" class="message-box"></div>
+                <div class="card cb-form-compact" style="padding: 1rem;">
+                    <form id="create-poll-form">
+                        <div class="cb-step cb-form-tight" data-title="Nuovo sondaggio">
+                            <div class="form-group"><label for="poll-title" class="form-label">Domanda</label><input type="text" id="poll-title" required class="form-input" placeholder="Es. Che colore per la facciata?"></div>
+                            <div class="form-group"><label for="poll-description" class="form-label">Descrizione (facoltativa)</label><textarea id="poll-description" rows="2" class="form-textarea"></textarea></div>
+                            <div class="form-group"><span class="form-label">Risposte</span><div id="poll-options-list" class="cb-option-list"></div><button type="button" id="add-poll-option" class="btn btn-secondary cb-btn-half" style="width: 100%;">Aggiungi risposta</button></div>
+                            ${stepNextHtml}
                         </div>
-                        <div class="form-group" style="margin-top: 1rem;">
-                            <label class="flex items-center gap-3 p-3 rounded-md cursor-pointer" style="background-color: var(--surface-color-light);">
-                                <input type="checkbox" id="poll-multiple-choice" style="width: 20px; height: 20px; accent-color: var(--accent-color); flex-shrink: 0;">
-                                <span class="font-medium">Abilita risposta multipla</span>
-                            </label>
+                        <div class="cb-step cb-form-tight hidden" data-title="Chi vota e quando">
+                            <div class="form-group"><label for="poll-type" class="form-label">Chi vota</label>
+                                <select id="poll-type" required class="form-select">
+                                    <option value="">Scegli...</option>
+                                    <option value="condomini">Tutti i condomini (o un solo gruppo)</option>
+                                    <option value="supervisor-consiglieri">Solo i consiglieri</option>
+                                </select>
+                            </div>
+                            <div id="poll-target-condomini-container" class="form-group hidden">
+                                <label for="poll-target-group" class="form-label">Rivolto a</label>
+                                <select id="poll-target-group" class="form-select"><option value="Tutti">Intero condominio</option></select>
+                            </div>
+                            <div class="cb-two">
+                                <div class="form-group"><label for="poll-deadline" class="form-label">Chiude il</label><input type="date" id="poll-deadline" required class="form-input"></div>
+                                <div class="form-group"><label for="poll-deadline-time" class="form-label">Alle</label><input type="time" id="poll-deadline-time" required class="form-input"></div>
+                            </div>
+                            ${checkFieldHtml('poll-multiple-choice', 'Più risposte possibili')}
+                            ${userProfile?.tipoUtente !== 'amministratore' ? checkFieldHtml('poll-visible-to-admin', 'Visibile anche all\'amministratore') : ''}
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">Crea sondaggio</button>
                         </div>
-
-                        ${/* NUOVA SEZIONE PER LA VISIBILITÀ DELL'AMMINISTRATORE */ ''}
-                        ${userProfile?.tipoUtente !== 'amministratore' ? `
-                        <div class="form-group" style="margin-top: 1rem;">
-                            <label class="flex items-center gap-3 p-3 rounded-md cursor-pointer" style="background-color: var(--surface-color-light);">
-                                <input type="checkbox" id="poll-visible-to-admin" style="width: 20px; height: 20px; accent-color: var(--accent-color); flex-shrink: 0;">
-                                <span class="font-medium">Rendi visibile all'amministratore</span>
-                            </label>
-                            <small style="display: block; color: var(--secondary-text); margin-top: 0.5rem; padding-left: 0.5rem;">Di default, l'amministratore non può vedere i sondaggi creati da te.</small>
-                        </div>
-                        ` : ''}
-
-                        <div class="flex justify-end gap-4 pt-4"><button type="reset" class="btn btn-secondary">Annulla</button><button type="submit" class="btn btn-primary">Crea</button></div>
                     </form>
                 </div>
             </main>
@@ -8696,95 +8880,41 @@
                 .map(option => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.text)}</option>`)
                 .join('');
 
-            const formRecipientField = `
-            <div>
-                <label class="form-label">Destinatario</label>
-                <select id="report-recipient" required class="form-select">
-                    <option value="">Seleziona a chi inviare...</option>
-                    ${recipientOptions}
-                </select>
-            </div>
-            
-            <!-- NUOVO: Contenitore per il dropdown specifico dell'utente -->
-            <div id="specific-recipient-container" class="form-group hidden" style="margin-top: 1rem;">
-                <!-- Il dropdown verrà inserito qui dinamicamente -->
-            </div>`;
-
+            const single = ['amministratore', 'adm', 'fornitore'].includes(userRole) ? 'Un singolo condòmino' : 'Solo me';
             return `
                 ${renderHeader('Crea segnalazione')}
                 <main>
-                    ${renderCurrentPeriodBanner()}
-                    <div class="card" style="margin-bottom:2rem;">
-                        <h3 class="card-title">Invia una segnalazione</h3>
-                        <form id="create-report-form" class="space-y-4">
-                            <div><label class="form-label">Titolo</label><input type="text" id="report-title" required class="form-input" placeholder="es. Perdita d'acqua"></div>
-                            <div><label class="form-label">Descrizione</label><textarea id="report-description" rows="4" required class="form-textarea" placeholder="Descrivi il problema..."></textarea></div>
-                        ${userProfile?.tipoUtente === 'condomino' ? `<p style="font-size: 0.85rem; color: var(--warning); margin-top: -0.5rem; margin-bottom: 1rem;">Se il danno è nella tua U.I., indica quella da cui può provenire.</p>` : ''}
-                        
-                        <!-- NUOVA SEZIONE PER UPLOAD ALLEGATI -->
-                            <div>
-                                <label class="form-label">Allegati (foto)</label>
-                                <div class="attachment-upload-container" onclick="document.getElementById('report-attachments').click()">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="margin: 0 auto 0.5rem; color: var(--secondary-text);"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
-                                    Tocca per aggiungere file
+                    ${stepHeadHtml('Nuova segnalazione')}
+                    <div class="card cb-form-compact" style="padding: 1rem;">
+                        <form id="create-report-form">
+                            <div class="cb-step cb-form-tight" data-title="Nuova segnalazione">
+                                <div class="form-group"><label for="report-title" class="form-label">Titolo</label><input type="text" id="report-title" required class="form-input" placeholder="Es. Perdita d'acqua"></div>
+                                <div class="form-group"><label for="report-description" class="form-label">Descrizione</label><textarea id="report-description" rows="5" required class="form-textarea" placeholder="Descrivi il problema..."></textarea>
+                                    ${userRole === 'condomino' ? '<p style="color: var(--secondary-text); font-size: 0.78rem; margin: 0.25rem 0 0;">Se il danno è nella tua U.I., indica quella da cui può provenire.</p>' : ''}</div>
+                                <div class="form-group"><label for="report-location-manual" class="form-label">Dove (facoltativo)</label><input type="text" id="report-location-manual" class="form-input" placeholder="Es. Interno 15, piano 3"></div>
+                                ${attachFieldHtml('report-attachments', 'image/*', 'handleReportFileSelection', 'attachment-previews-container', 'Aggiungi foto')}
+                                ${stepNextHtml}
+                            </div>
+                            <div class="cb-step cb-form-tight hidden" data-title="A chi inviarla">
+                                <div class="form-group"><label for="report-recipient" class="form-label">Destinatario</label>
+                                    <select id="report-recipient" required class="form-select"><option value="">Scegli...</option>${recipientOptions}</select></div>
+                                <div id="specific-recipient-container" class="form-group hidden"></div>
+                                <div class="form-group"><label for="report-interest-type" class="form-label">Riguarda</label>
+                                    <select id="report-interest-type" required class="form-select">
+                                        <option value="">Scegli...</option>
+                                        <option value="personale">${escapeHtml(single)}</option>
+                                        <option value="condominiale">Il condominio</option>
+                                    </select></div>
+                                <div class="form-group"><label for="report-priority" class="form-label">Genere</label><select id="report-priority" required class="form-select" disabled><option value="">Scegli prima il destinatario</option></select>
+                                    <div id="admin-contact-hint" class="hidden"></div></div>
+                                <div class="form-group"><label for="report-category" class="form-label">Categoria</label><select id="report-category" required class="form-select"><option value="">Caricamento...</option></select></div>
+                                <div id="phone-communication-checkboxes" class="hidden">
+                                    ${checkFieldHtml('communicate-owner-phone', 'Mostra il mio telefono al fornitore', 'owner-phone-label')}
+                                    ${checkFieldHtml('communicate-other-ui-phone', 'Mostra il telefono dell\'altra U.I.', 'other-ui-phone-checkbox', true)}
                                 </div>
-                                <input type="file" id="report-attachments" class="hidden" multiple accept="image/*" onchange="handleReportFileSelection(event)">
-                                <div id="attachment-previews-container" class="attachment-previews"></div>
+                                <div id="other-ui-owner-field" class="form-group hidden"><label for="other-ui-owner" class="form-label">Proprietario dell'altra U.I.</label><input type="text" id="other-ui-owner" class="form-input" placeholder="Nome e cognome"></div>
+                                <button type="submit" id="submit-report-btn" class="btn btn-primary" style="width: 100%;">Invia segnalazione</button>
                             </div>
-                            <!-- FINE NUOVA SEZIONE -->
-
-                            ${formRecipientField}
-                            
-                            <div>
-    <label for="report-interest-type" class="form-label">Tipo di interesse</label>
-    <select id="report-interest-type" required class="form-select">
-        <option value="">Seleziona...</option>
-        ${['amministratore', 'adm'].includes(userProfile?.tipoUtente)
-                    ? `<option value="personale">Segnalazione di interesse di un singolo condomino</option>`
-                    : userProfile?.tipoUtente === 'fornitore'
-                        ? `<option value="personale">Segnalazione singolo condomino</option>`
-                        : `<option value="personale">Segnalazione di interesse personale</option>`
-                }
-        <option value="condominiale">Segnalazione di interesse condominiale</option>
-    </select>
-</div>
-                            
-                            <div><label class="form-label">Genere di intervento</label><select id="report-priority" required class="form-select" disabled><option value="">Seleziona prima il destinatario...</option></select></div>
-                            <div id="admin-contact-hint" class="hidden"></div>
-                            <div>
-                                <label class="form-label">Categoria</label>
-                                <select id="report-category" required class="form-select">
-                                    <option value="">Caricamento categorie...</option>
-                                    <!-- Le opzioni verranno popolate dinamicamente via JS -->
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="report-location-manual" class="form-label">Ubicazione (Opzionale)</label>
-                                <input type="text" id="report-location-manual" class="form-input" placeholder="Es. Interno 15, Piano 3">
-                            </div>
-                            
-                            <!-- Campi condizionali per checkboxes comunicazione -->
-                            <div id="phone-communication-checkboxes" class="hidden">
-                                <label class="form-label">Opzioni di comunicazione</label>
-                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-                                    <label id="owner-phone-label" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-    <input type="checkbox" id="communicate-owner-phone" style="margin: 0;">
-    <span>Comunicare n. di telefono del condòmino al fornitore</span>
-</label>
-                                    <label id="other-ui-phone-checkbox" class="hidden" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-                                        <input type="checkbox" id="communicate-other-ui-phone" style="margin: 0;">
-                                        <span>N. telefono altra U.I.</span>
-                                    </label>
-                                </div>
-                            </div>
-                            
-                            <!-- Campo condizionale per indicazione proprietario altra U.I. -->
-                            <div id="other-ui-owner-field" class="hidden">
-                                <label class="form-label">Indicazione proprietario altra U.I.</label>
-                                <input type="text" id="other-ui-owner" class="form-input" placeholder="Inserisci il nome del proprietario...">
-                            </div>
-
-                            <div class="flex justify-end pt-4"><button type="submit" id="submit-report-btn" class="btn btn-primary">Invia segnalazione</button></div>
                         </form>
                     </div>
                 </main>
@@ -9428,52 +9558,14 @@ ${renderBottomNavigation()}
                 return `
                     ${renderHeader('Elenco condomini')}
                     <main>
-                        <div class="card" style="margin-bottom: 1.5rem;">
-                            <h3 class="card-title">Filtra elenco</h3>
-                            <form id="custodian-filter-form" class="space-y-4">
-                                <div class="grid grid-cols-2 gap-4">
-                                    <div class="form-group">
-                                        <label for="filter-proprieta" class="form-label">Proprietà (Interno)</label>
-                                        <select id="filter-proprieta" class="form-select">
-                                            <option value="">Tutte</option>
-                                            <!-- Opzioni caricate dinamicamente -->
-                                        </select>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="filter-cognome" class="form-label">Cognome</label>
-                                        <select id="filter-cognome" class="form-select">
-                                            <option value="">Tutti</option>
-                                            <!-- Opzioni caricate dinamicamente -->
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="grid grid-cols-2 gap-4">
-                                    <div class="form-group">
-                                        <label for="filter-raggruppamento" class="form-label">Raggruppamento</label>
-                                        <select id="filter-raggruppamento" class="form-select">
-                                            <option value="">Tutti</option>
-                                            <!-- Opzioni caricate dinamicamente -->
-                                        </select>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="filter-piano" class="form-label">Piano</label>
-                                        <select id="filter-piano" class="form-select">
-                                            <option value="">Tutti</option>
-                                            <!-- Opzioni caricate dinamicamente -->
-                                        </select>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="card">
-                             <h3 class="card-title">Risultati</h3>
-                            <button class="pdf-download-btn w-full btn btn-primary" id="custodian-results-pdf-btn" onclick="downloadCustodianResultsPDF()" style="display: none; width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
-                                Scarica PDF
-                            </button>
-                            <div id="custodian-user-list-container" class="data-table-container cb-cards">
-                                <p style="color:var(--secondary-text);">Applica i filtri per visualizzare i risultati...</p>
-                            </div>
-                        </div>
+                        <div class="cb-section-head"><h2 class="section-title">Elenco condomini</h2><button type="button" class="pdf-download-btn" id="custodian-results-pdf-btn" onclick="downloadCustodianResultsPDF()" style="display: none;"></button></div>
+                        <form id="custodian-filter-form" class="cb-filters cb-filters-pairs" onsubmit="event.preventDefault()">
+                            <div class="form-group"><select id="filter-cognome" class="form-select" aria-label="Cognome"><option value="">Cognome</option></select></div>
+                            <div class="form-group"><select id="filter-proprieta" class="form-select" aria-label="Interno"><option value="">Interno</option></select></div>
+                            <div class="form-group"><select id="filter-raggruppamento" class="form-select" aria-label="Gruppo"><option value="">Gruppo</option></select></div>
+                            <div class="form-group"><select id="filter-piano" class="form-select" aria-label="Piano"><option value="">Piano</option></select></div>
+                        </form>
+                        <div id="custodian-user-list-container" class="data-table-container cb-cards cb-on-page"><p class="cb-cards-none">Caricamento...</p></div>
                     </main>
                     ${renderBottomNavigation()}
                 `;
@@ -9482,23 +9574,13 @@ ${renderBottomNavigation()}
                 return `
                     ${renderHeader('Elenco condomini')}
                     <main>
-                        <div class="filter-chips-container" style="margin-bottom: 1.5rem;">
-                            <div id="report-mode-confronto" class="chip active" onclick="loadElencoCondomini('confronto')">Confronto dati</div>
-                            <div id="report-mode-complessiva" class="chip" onclick="loadElencoCondomini('complessiva')">Riepilogo complessivo</div>
-                            <div id="report-mode-anagrafica" class="chip" onclick="loadElencoCondomini('anagrafica')">Riepilogo anagrafica</div>
+                        <div class="cb-section-head"><h2 class="section-title">Elenco condomini</h2><button type="button" class="pdf-download-btn" id="elenco-condomini-pdf-btn" onclick="downloadElencoCondominiPDF()" style="display: none;"></button></div>
+                        <div class="cb-tabs cb-three" role="tablist">
+                            <button type="button" role="tab" id="report-mode-confronto" aria-controls="elenco-condomini-container" aria-selected="true" onclick="loadElencoCondomini('confronto')">Confronto</button>
+                            <button type="button" role="tab" id="report-mode-complessiva" aria-controls="elenco-condomini-container" aria-selected="false" onclick="loadElencoCondomini('complessiva')">Totali</button>
+                            <button type="button" role="tab" id="report-mode-anagrafica" aria-controls="elenco-condomini-container" aria-selected="false" onclick="loadElencoCondomini('anagrafica')">Anagrafica</button>
                         </div>
-                        <button class="pdf-download-btn w-full btn btn-primary" id="elenco-condomini-pdf-btn" onclick="downloadElencoCondominiPDF()" style="display: none; width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
-                            Scarica PDF
-                        </button>
-                        <div style="background: rgba(255, 255, 255, 0.05); border-left: 3px solid var(--accent-color); padding: 0.65rem 0.85rem; border-radius: 6px; font-size: 0.82rem; color: var(--secondary-text); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; line-height: 1.4;">
-                            <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
-                                <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
-                            </svg>
-                            <span>Scorri verso destra per vedere tutto.</span>
-                        </div>
-                        <div id="elenco-condomini-container">
-                            <div class="card"><p>Caricamento elenco in corso...</p></div>
-                        </div>
+                        <div id="elenco-condomini-container"><p class="cb-cards-none">Caricamento...</p></div>
                     </main>
                     ${renderBottomNavigation()}
                 `;
@@ -9513,18 +9595,11 @@ ${renderBottomNavigation()}
             }
 
             // --- Logica originale per admin/supervisore ---
-            const confrontoBtn = document.getElementById('report-mode-confronto');
-            const complessivaBtn = document.getElementById('report-mode-complessiva');
-            const anagraficaBtn = document.getElementById('report-mode-anagrafica');
-            if (confrontoBtn && complessivaBtn && anagraficaBtn) {
-                confrontoBtn.classList.toggle('active', mode === 'confronto');
-                complessivaBtn.classList.toggle('active', mode === 'complessiva');
-                anagraficaBtn.classList.toggle('active', mode === 'anagrafica');
-            }
+            for (const m of ['confronto', 'complessiva', 'anagrafica']) document.getElementById('report-mode-' + m)?.setAttribute('aria-selected', String(m === mode));
 
             const container = document.getElementById('elenco-condomini-container');
             if (!container) return;
-            container.innerHTML = `<div class="card"><p>Caricamento dati in modalità '${escapeHtml(mode)}'...</p></div>`;
+            container.innerHTML = '<p class="cb-cards-none">Caricamento...</p>';
 
             try {
                 const [usersSnapshot, importedDataSnapshot, partialCondosSnapshot] = await Promise.all([
@@ -9534,7 +9609,7 @@ ${renderBottomNavigation()}
                 ]);
 
                 if (mode !== 'anagrafica' && importedDataSnapshot.empty) {
-                    container.innerHTML = `<div class="card"><p class="message-box error" style="display:block;">Importa prima i dati delle proprietà.</p></div>`;
+                    container.innerHTML = '<p class="cb-cards-none">Importa prima i dati delle proprietà.</p>';
                     return;
                 }
 
@@ -9545,38 +9620,21 @@ ${renderBottomNavigation()}
                 const millesimiHeader = findHeader(headers, ['millesimi', 'quota']);
                 const groupHeader = findHeader(headers, ['raggruppamento', 'gruppo']);
 
+                // Schede da leggere e, nascosta, una sola tabella completa per il PDF (prima ci finiva solo il primo gruppo).
+                const pdfTable = (heads, rows) => `<table class="data-table hidden"><thead><tr>${heads.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+                const mill = (n) => `${readableNumber(n)} mill.`;
+                const line = (a, b) => `<div class="cb-head-unit"><span>${escapeHtml(a)}</span><span>${escapeHtml(b)}</span></div>`;
+                const card = (name, info, content) => `<div class="cb-head-card"><div class="cb-head-name"><strong>${escapeHtml(name)}</strong><span>${escapeHtml(info)}</span></div>${content}</div>`;
                 let html = '';
                 if (mode === 'anagrafica') {
-                    html = `<h2 class="section-title">Riepilogo anagrafica utenti registrati</h2>`;
-                    if (usersSnapshot.empty) {
-                        html += `<div class="card empty-state"><p>Nessun utente registrato.</p></div>`;
-                    } else {
-                        html += `<div class="card" style="padding:0;"><div class="data-table-container"><table class="data-table">
-                                    <thead><tr><th>Nominativo anagrafica</th><th>Cognome e nome</th><th>Email</th><th>Proprietà</th><th style="text-align:right;">Millesimi tot.</th></tr></thead>
-                                    <tbody>`;
-                        usersSnapshot.docs.forEach(doc => {
-                            const user = doc.data();
-                            const userId = doc.id;
-                            let officialNom = '';
-                            if (typeof window.getOfficialImportNominativo === 'function') {
-                                officialNom = window.getOfficialImportNominativo({ id: userId, ...user }, user, allProperties);
-                            }
-                            const finalOfficialNom = (officialNom && officialNom !== 'Condòmino') ? officialNom : `${user.cognome} ${user.nome}`;
-                            const propertiesHtml = user.proprieta && user.proprieta.length > 0
-                                ? user.proprieta.map(p => `<div>${escapeHtml(p.interno)} (Piano: ${escapeHtml(p.piano ?? 'N/A')}, ${(Number(p.millesimi) || 0).toFixed(2)} ‰)</div>`).join('')
-                                : 'N/D';
-                            html += `
-                                <tr>
-                                    <td data-label="Nominativo anagrafica" style="font-weight:600; color:var(--accent-color);">${escapeHtml(finalOfficialNom)}</td>
-                                    <td data-label="Cognome e Nome">${escapeHtml(user.cognome)} ${escapeHtml(user.nome)}</td>
-                                    <td data-label="Email">${escapeHtml(user.email)}</td>
-                                    <td data-label="Proprietà">${propertiesHtml}</td>
-                                    <td data-label="Millesimi Tot." style="text-align:right; font-weight:600;">${(Number(user.millesimiTotali) || 0).toFixed(2).replace('.', ',')}</td>
-                                </tr>
-                            `;
-                        });
-                        html += `</tbody></table></div></div>`;
-                    }
+                    const people = usersSnapshot.docs.map(d => {
+                        const user = d.data(), official = window.getOfficialImportNominativo?.({ id: d.id, ...user }, user, allProperties) || '';
+                        const own = [user.cognome, user.nome].filter(x => x && x !== '-').join(' ') || 'Senza nome';
+                        return { user, own, name: official && official !== 'Condòmino' ? official : own, units: (user.proprieta || []).filter(Boolean) };
+                    });
+                    html = people.map(({ user, own, name, units }) => card(name, mill(user.millesimiTotali), [own !== name ? own : '', user.email].filter(Boolean).map(t => `<p class="cb-user-line">${escapeHtml(t)}</p>`).join('')
+                        + units.map(p => line([`Int. ${p.interno}`, (p.piano ?? '') !== '' ? `piano ${p.piano}` : ''].filter(Boolean).join(', '), mill(p.millesimi))).join(''))).join('') || '<p class="cb-cards-none">Nessun utente registrato.</p>';
+                    if (people.length) html += pdfTable(['Nominativo anagrafica', 'Cognome e nome', 'Email', 'Proprietà', 'Millesimi tot.'], people.map(({ user, own, name, units }) => [name, own, user.email, units.map(p => `${p.interno} (Piano: ${p.piano ?? 'N/A'}, ${readableNumber(p.millesimi)} ‰)`).join('; ') || 'N/D', readableNumber(user.millesimiTotali)]));
                 } else {
                     const groupedData = Object.create(null);
                     partialCondosList.forEach(condo => {
@@ -9614,36 +9672,25 @@ ${renderBottomNavigation()}
                     const grandTotalProperties = Object.values(groupedData).reduce((sum, group) => sum + group.totalPropertiesImport, 0);
 
                     if (mode === 'confronto') {
-                        html = `<h2 class="section-title">Confronto dati registrati vs importati</h2>`;
-                        let grandTotalAccounts = 0;
-                        let grandTotalAccountMillesimi = 0;
-
-                        for (const groupName in groupedData) {
-                            const group = groupedData[groupName];
-                            if (group.users.length === 0 && group.totalPropertiesImport === 0) continue;
-                            const accountSubtotalMillesimi = group.users.reduce((sum, u) => sum + u.millesimi, 0);
-                            grandTotalAccounts += group.users.length;
-                            grandTotalAccountMillesimi += accountSubtotalMillesimi;
-                            html += `<div class="card" style="margin-bottom: 1.5rem;"><h3 class="card-title" style="text-transform: capitalize;">${escapeHtml(groupName.toLowerCase())}</h3><div class="data-table-container"><table class="data-table"><thead><tr><th>Id U.I.</th><th>Proprietario registrato</th><th style="text-align:right;">Millesimi</th></tr></thead><tbody>${group.users.length > 0 ? group.users.map(u => `<tr><td data-label="Id U.I.">${escapeHtml(u.idUI)}</td><td data-label="Proprietario">${escapeHtml(u.proprietario)}</td><td data-label="Millesimi" style="text-align:right;">${u.millesimi.toFixed(2).replace('.', ',')}</td></tr>`).join('') : `<tr><td colspan="3" style="color:var(--secondary-text); text-align:center;">Nessun account nel gruppo.</td></tr>`}<tr style="font-weight:bold; background-color: var(--surface-color-light);"><td data-label="Riepilogo">Totale account registrati</td><td data-label="N. Account" style="text-align:right;">${escapeHtml(group.users.length)}</td><td data-label="Millesimi" style="text-align:right;">${accountSubtotalMillesimi.toFixed(2).replace('.', ',')}</td></tr><tr style="font-weight:bold; background-color: var(--surface-color-light);"><td data-label="Riepilogo">Totale Unità da Import</td><td data-label="N. Unità" style="text-align:right;">${escapeHtml(group.totalPropertiesImport)}</td><td data-label="Millesimi" style="text-align:right;">${group.totalMillesimiImport.toFixed(2).replace('.', ',')}</td></tr></tbody></table></div></div>`;
-                        }
-                        html += `<div class="card" style="margin-bottom: 1.5rem;"><h3 class="card-title">Riepilogo complessivo confronto</h3><div class="data-table-container"><table class="data-table"><tbody><tr style="font-weight:bold; background-color: var(--surface-color-light);"><td>Totale account registrati</td><td style="text-align:right;">${escapeHtml(grandTotalAccounts)}</td><td style="text-align:right;">${grandTotalAccountMillesimi.toFixed(2).replace('.', ',')}</td></tr><tr style="font-weight:bold; background-color: var(--surface-color-light);"><td>Totale Unità da Import</td><td style="text-align:right;">${escapeHtml(grandTotalProperties)}</td><td style="text-align:right;">${grandTotalAllMillesimi.toFixed(2).replace('.', ',')}</td></tr></tbody></table></div></div>`;
+                        const groups = Object.entries(groupedData).filter(([, g]) => g.users.length || g.totalPropertiesImport).map(([name, g]) => ({ name, ...g, registered: g.users.reduce((sum, u) => sum + u.millesimi, 0) }));
+                        const accounts = groups.reduce((sum, g) => sum + g.users.length, 0), accountMillesimi = groups.reduce((sum, g) => sum + g.registered, 0);
+                        const compare = (n, m, tot, totM) => line('Registrate', `${n} unità · ${mill(m)}`) + line('In anagrafica', `${tot} unità · ${mill(totM)}`);
+                        html = card('Intero condominio', '', compare(accounts, accountMillesimi, grandTotalProperties, grandTotalAllMillesimi))
+                            + groups.map(g => card(g.name, '', compare(g.users.length, g.registered, g.totalPropertiesImport, g.totalMillesimiImport)
+                                + (g.users.length ? `<details class="cb-report-updates"><summary>Unità registrate (${escapeHtml(g.users.length)})</summary>${g.users.map(u => line(`Int. ${u.idUI} · ${u.proprietario}`, mill(u.millesimi))).join('')}</details>` : ''))).join('')
+                            + pdfTable(['Gruppo', 'Id U.I.', 'Proprietario registrato', 'Millesimi'], [...groups.flatMap(g => [...g.users.map(u => [g.name, u.idUI, u.proprietario, readableNumber(u.millesimi)]), [g.name, 'Registrate', g.users.length, readableNumber(g.registered)], [g.name, 'In anagrafica', g.totalPropertiesImport, readableNumber(g.totalMillesimiImport)]]), ['Totale', 'Registrate', accounts, readableNumber(accountMillesimi)], ['Totale', 'In anagrafica', grandTotalProperties, readableNumber(grandTotalAllMillesimi)]]);
                     } else { // mode === 'complessiva'
-                        html = `<h2 class="section-title">Riepilogo complessivo dati importati</h2><div class="card" style="margin-bottom: 1.5rem;"><div class="data-table-container"><table class="data-table"><thead><tr><th>Gruppo / scala</th><th style="text-align:right;">N. Unità (Teste)</th><th style="text-align:right;">Somma millesimi</th></tr></thead><tbody>`;
-                        for (const groupName in groupedData) {
-                            const group = groupedData[groupName];
-                            if (group.totalPropertiesImport === 0) continue;
-                            html += `<tr><td data-label="Gruppo / scala" style="text-transform: capitalize;">${escapeHtml(groupName.toLowerCase())}</td><td data-label="N. Unità" style="text-align:right;">${escapeHtml(group.totalPropertiesImport)}</td><td data-label="Somma millesimi" style="text-align:right;">${group.totalMillesimiImport.toFixed(2).replace('.', ',')}</td></tr>`;
-                        }
-                        html += `<tr style="font-weight:bold; background-color: var(--surface-color-light);"><td>Totale complessivo</td><td style="text-align:right;">${escapeHtml(grandTotalProperties)}</td><td style="text-align:right;">${grandTotalAllMillesimi.toFixed(2).replace('.', ',')}</td></tr></tbody></table></div></div>`;
+                        const groups = Object.entries(groupedData).filter(([, g]) => g.totalPropertiesImport);
+                        html = `<div class="cb-counters" style="grid-template-columns: 1fr 1fr;"><div class="cb-counter"><strong style="color: var(--accent-color);">${escapeHtml(grandTotalProperties)}</strong><span>Unità</span></div><div class="cb-counter"><strong>${escapeHtml(readableNumber(grandTotalAllMillesimi))}</strong><span>Millesimi</span></div></div>`
+                            + groups.map(([name, g]) => card(name, mill(g.totalMillesimiImport), line(`${g.totalPropertiesImport} unità`, ''))).join('')
+                            + pdfTable(['Gruppo / scala', 'N. unità', 'Somma millesimi'], [...groups.map(([name, g]) => [name, g.totalPropertiesImport, readableNumber(g.totalMillesimiImport)]), ['Totale complessivo', grandTotalProperties, readableNumber(grandTotalAllMillesimi)]]);
                     }
                 }
                 container.innerHTML = html;
 
                 // Mostra il pulsante PDF se ci sono tabelle
                 const pdfBtn = document.getElementById('elenco-condomini-pdf-btn');
-                if (pdfBtn && html.includes('data-table')) {
-                    pdfBtn.style.display = 'flex';
-                }
+                if (pdfBtn) pdfBtn.style.display = html.includes('data-table') ? 'flex' : 'none';
             } catch (error) {
                 console.error("Errore nel caricamento dell'elenco condomini:", error);
                 container.innerHTML = `<div class="card"><p class="message-box error" style="display:block;">Si è verificato un errore: ${escapeHtml(friendlyError(error))}</p></div>`;
@@ -9703,11 +9750,11 @@ ${renderBottomNavigation()}
                 });
 
                 // Funzione helper per popolare un select
-                const populateSelect = (selectId, values) => {
+                const populateSelect = (selectId, values, label) => {
                     const select = document.getElementById(selectId);
                     if (!select) return;
                     const currentValue = select.value;
-                    select.innerHTML = `<option value="">Tutti</option>`; // Reset options
+                    select.innerHTML = `<option value="">${escapeHtml(label)}</option>`;
                     values.forEach(val => {
                         const option = document.createElement('option');
                         option.value = val;
@@ -9723,10 +9770,10 @@ ${renderBottomNavigation()}
                 const uniqueGruppi = [...new Set(allProperties.map(p => p.gruppo).filter(Boolean))].sort();
                 const uniquePiani = [...new Set(allProperties.map(p => p.piano).filter(p => p != null))].sort((a, b) => a - b);
 
-                populateSelect('filter-proprieta', uniqueProprieta);
-                populateSelect('filter-cognome', uniqueCognomi);
-                populateSelect('filter-raggruppamento', uniqueGruppi);
-                populateSelect('filter-piano', uniquePiani);
+                populateSelect('filter-proprieta', uniqueProprieta, 'Interno');
+                populateSelect('filter-cognome', uniqueCognomi, 'Cognome');
+                populateSelect('filter-raggruppamento', uniqueGruppi, 'Gruppo');
+                populateSelect('filter-piano', uniquePiani, 'Piano');
 
                 const applyFiltersAndRender = () => {
                     const propFilter = document.getElementById('filter-proprieta').value;
@@ -9743,7 +9790,8 @@ ${renderBottomNavigation()}
                     });
 
                     if (filteredData.length === 0) {
-                        container.innerHTML = '<div class="card empty-state"><p>Nessun risultato.</p></div>';
+                        container.innerHTML = '<p class="cb-cards-none">Nessun risultato.</p>';
+                        document.getElementById('custodian-results-pdf-btn').style.display = 'none';
                         return;
                     }
 
@@ -10698,26 +10746,13 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
         const renderUserManagement_List = () => `
             ${renderHeader('Elenco utenti')}
             <main>
-                <div class="card" style="margin-bottom: 1.5rem;">
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <input type="text" id="user-list-search" placeholder="Cerca utente..." class="form-input">
-                    </div>
+                <div class="cb-section-head"><h2 class="section-title">Elenco utenti</h2><button type="button" class="pdf-download-btn" id="user-summary-pdf-btn" onclick="downloadUserSummaryPDF()" style="display: none;"></button></div>
+                <div id="user-list-counters" class="cb-counters"></div>
+                <div class="cb-filters">
+                    <div class="form-group"><input type="search" id="user-list-search" placeholder="Cerca per nome, email o interno" class="form-input" aria-label="Cerca per nome, email o interno" autocomplete="off"></div>
+                    <div class="form-group"><select id="user-list-role" class="form-select" aria-label="Ruolo"><option value="">Tutti i ruoli</option></select></div>
                 </div>
-                <div class="card">
-                    <h3 class="card-title">Riepilogo utenti e proprietà</h3>
-                    <button class="pdf-download-btn w-full btn btn-primary" id="user-summary-pdf-btn" onclick="downloadUserSummaryPDF()" style="display: none; width: 100%; justify-content: center; padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: var(--radius-md); margin-bottom: 1rem;">
-                        Scarica PDF
-                    </button>
-                    <div style="background: rgba(255, 255, 255, 0.05); border-left: 3px solid var(--accent-color); padding: 0.65rem 0.85rem; border-radius: 6px; font-size: 0.82rem; color: var(--secondary-text); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; line-height: 1.4;">
-                        <svg viewBox="0 0 24 24" fill="currentColor" style="width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color);">
-                            <path d="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z"/>
-                        </svg>
-                        <span>Scorri verso destra per vedere tutto.</span>
-                    </div>
-                    <div id="user-summary-table-container" class="data-table-container">
-                        <p>Caricamento elenco...</p>
-                    </div>
-                </div>
+                <div id="user-summary-table-container"><p class="cb-cards-none">Caricamento...</p></div>
             </main>
             ${renderBottomNavigation()}
         `;
@@ -13706,7 +13741,8 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 case 'userManagement_list':
                     if (hasSupervisorAccess) {
                         loadUserListTable();
-                        document.getElementById('user-list-search')?.addEventListener('input', loadUserListTable);
+                        document.getElementById('user-list-search')?.addEventListener('input', drawUserList);
+                        document.getElementById('user-list-role')?.addEventListener('change', drawUserList);
                     }
                     break;
                 case 'userManagement_edit':
@@ -14513,8 +14549,8 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
             function addOptionInput(value = "") {
                 const div = document.createElement("div");
-                div.className = "flex items-center gap-2";
-                div.innerHTML = `<input type="text" class="form-input" style="flex:1" required placeholder="Testo opzione" value="${escapeHtml(value)}"><button type="button" class="btn-remove-option" style="background:var(--surface-color-light); border:none; color:var(--primary-text); width:36px; height:36px; border-radius:50%; cursor:pointer;">−</button>`;
+                div.className = "cb-option-row";
+                div.innerHTML = `<input type="text" class="form-input" required placeholder="Testo della risposta" aria-label="Testo della risposta" value="${escapeHtml(value)}"><button type="button" class="btn-remove-option" aria-label="Togli la risposta">−</button>`;
                 div.querySelector(".btn-remove-option").onclick = () => {
                     optionsList.removeChild(div);
                     if (optionsList.childElementCount < 2) addOptionInput();
@@ -14526,6 +14562,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 addOptionInput();
                 addOptionInput();
             }
+            setupFormSteps(form);
 
             addOptionBtn.onclick = e => {
                 e.preventDefault();
@@ -14837,6 +14874,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             populateCategoryDropdown();
 
             const form = document.getElementById("create-report-form");
+            if (form) setupFormSteps(form);
             const recipientSelect = document.getElementById("report-recipient");
             const specificRecipientContainer = document.getElementById("specific-recipient-container");
 
@@ -19140,12 +19178,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
 
             const isCreatorView = currentPage === 'segnalazioni_utente';
 
-            // Banner periodo amministrativo corrente (solo se disponibile)
-            let periodBannerHtml = '';
-            if (typeof renderCurrentPeriodBanner === 'function' && currentAdministrativePeriod) {
-                periodBannerHtml = renderCurrentPeriodBanner();
-            }
-
             const isManager = ["amministratore", "custode", "consigliere", "fornitore", "adm"].includes(userProfile?.tipoUtente);
             const isCreator = report.createdById === currentUser.uid;
             const isReassigner = report.reassignedBy === currentUser.uid;
@@ -19158,8 +19190,6 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             );
 
             let primaryActionButtonsHtml = '';
-            let forwardButtonHtml = '';
-            let updateButtonHtml = '';
 
             // NON MOSTRARE PULSANTI AZIONE NELLA VISTA SOLLECITI RICEVUTI
             if (currentPage !== 'solleciti_ricevuti') {
@@ -19402,144 +19432,61 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                 }
             }
 
-            const updatesHtml = report.updates && report.updates.length > 0 ? `
-                <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--surface-color-light);">
-                    <h4 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem;">Cronologia Aggiornamenti:</h4>
-                    <div style="font-size: 0.85rem; color: var(--secondary-text);">
-                        ${report.updates.map(upd => {
-                const attachmentsHtml = upd.fileUrls && upd.fileUrls.length > 0 ? `
-                                <div style="margin-top: 0.5rem; padding: 0.5rem; background: var(--surface-color-light); border-radius: 4px;">
-                                    <strong style="font-size: 0.8rem;">Allegati:</strong>
-                                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.25rem;">
-                                        ${upd.fileUrls.map(url => {
-                    const fileName = url.split('/').pop().split('?')[0].split('_').slice(1).join('_') || 'File';
-                    const isImage = url.includes('.jpg') || url.includes('.jpeg') || url.includes('.png') || url.includes('.gif');
-                    const safeUrl = escapeHtml(sanitizeUrl(url));
-                    const safeUrlJs = escapeJsAttr(sanitizeUrl(url));
+            const when = (t) => t?.toDate ? t.toDate().toLocaleString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+            const roleName = (r) => ROLE_LABELS[r] || (r ? r.charAt(0).toUpperCase() + r.slice(1) : '');
+            const updates = Array.isArray(report.updates) ? report.updates : [];
+            const open = !['risolta', 'chiusa'].includes(report.status);
+            const hasNews = updates.length > 0 && open && !report.returnedToCreator && updates[updates.length - 1].by !== `${userProfile?.nome} ${userProfile?.cognome}`;
+            const fileHtml = (url) => {
+                const name = url.split('/').pop().split('?')[0].split('_').slice(1).join('_') || 'File';
+                const safeUrl = escapeHtml(sanitizeUrl(url));
+                const content = /\.(mp4|mov|webm)/i.test(url) ? `<video src="${safeUrl}" preload="metadata"></video>`
+                    : /\.(jpe?g|png|gif|webp|heic)/i.test(url) ? `<img src="${safeUrl}" alt="${escapeHtml(decodeURIComponent(name))}" loading="lazy">`
+                        : `<span>${escapeHtml(decodeURIComponent(name))}</span>`;
+                return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="cb-report-file">${content}</a>`;
+            };
+            // Un nome di file con caratteri strani non deve far sparire la scheda
+            const filesHtml = (urls) => urls?.length ? `<div class="cb-report-files">${urls.map(url => { try { return fileHtml(String(url)); } catch (err) { return ''; } }).join('')}</div>` : '';
+            const updatesHtml = updates.length ? `
+                <details class="cb-report-updates"${hasNews ? ' open' : ''}>
+                    <summary>Aggiornamenti (${escapeHtml(updates.length)})${hasNews ? '<i class="cb-news" title="Novità"></i>' : ''}</summary>
+                    ${updates.map(u => `
+                    <div class="cb-report-update">
+                        <span>${escapeHtml([when(u.at), u.by].filter(Boolean).join(' · '))}</span>
+                        <p>${escapeHtml(u.text)}</p>
+                        ${filesHtml(u.fileUrls)}
+                    </div>`).join('')}
+                </details>` : '';
 
-                    if (isImage) {
-                        return `<img src="${safeUrl}" alt="${escapeHtml(fileName)}" style="max-width: 100px; max-height: 100px; border-radius: 4px; cursor: pointer;" onclick="window.open('${safeUrlJs}', '_blank', 'noopener')">`;
-                    } else {
-                        return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; padding: 0.25rem 0.5rem; background: var(--primary); color: white; text-decoration: none; border-radius: 4px; font-size: 0.75rem;">
-                                                    <svg fill="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px; margin-right: 0.25rem;">
-                                                        <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
-                                                    </svg>
-                                                    ${escapeHtml(fileName)}
-                                                </a>`;
-                    }
-                }).join('')}
-                                    </div>
-                                </div>
-                            ` : '';
-
-                return `<div style="margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--surface-color-light);">
-                                <div><strong>${upd.at.toDate().toLocaleString('it-IT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</strong> (${escapeHtml(upd.by)}): ${escapeHtml(upd.text)}</div>
-                                ${attachmentsHtml}
-                            </div>`;
-            }).join('')}
-                    </div>
-                </div>
-            ` : '';
+            // Il telefono si mostra se comunicato nel modulo o, al fornitore, se autorizzato nel profilo.
+            const forSupplier = userProfile?.tipoUtente === 'fornitore' && !isCreator;
+            const phone = report.createdByPhone && (report.communicateOwnerPhone || (report.phoneConsent === true && forSupplier)) ? report.createdByPhone : '';
+            const shared = forSupplier && report.shareContactWithSupplier;
+            const place = report.propertyInfo ? `Interno ${report.propertyInfo.interno}, Piano ${report.propertyInfo.piano}` : report.location;
+            const details = [
+                ['Da', shared ? `${report.createdBy} (${roleName(report.createdByUserType)})` : roleName(report.createdByUserType) || report.createdBy],
+                ['A', [roleName(report.recipientType), isCreatorView ? report.specificRecipientName : ''].filter(Boolean).join(', ')],
+                ['Inoltrata da', report.forwardedBy],
+                ['Dove', place],
+                ['Telefono', phone || (shared ? 'Non condiviso' : '')],
+                ['Altra U.I.', report.otherUiOwner],
+                ['In carico dal', when(report.takenInChargeAt)]
+            ].filter(([, v]) => v);
+            const kind = [getPriorityDisplayText(report.priority), report.category ? report.category.charAt(0).toUpperCase() + report.category.slice(1) : '', report.interestType === 'condominiale' ? 'Parti comuni' : ''].filter(Boolean).join(' · ');
+            const states = { aperta: ['Aperta', 'cb-red'], 'in-corso': ['In corso', 'cb-yellow'], risolta: ['Risolta', 'cb-on'], chiusa: ['Chiusa', ''] };
+            const [stateLabel, stateClass] = states[report.status] || [report.status, ''];
 
             return `
-            <div class="card" style="margin-bottom: 1rem; position: relative;">
-                ${periodBannerHtml}
-                ${/* Banner "Non Presa in Carico" rimosso */''}
-    
-                <div class="list-item" style="padding:0; cursor:default;">
-                    <div class="list-item-icon"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg></div>
-                    <div class="list-item-content">
-                        <div class="title" style="display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap;">
-    <span style="flex: 1; min-width: 0;">${report.reportNumber ? `${escapeHtml(report.reportNumber)}: ` : ''}${escapeHtml(report.title)}</span>
-    ${/* Badge "Non Presa in Carico" rimosso */''}
-    ${/* Indicatore visivo per segnalazioni modificate */''}
-    ${(report.updates && report.updates.length > 0 && report.updates[report.updates.length - 1].by !== `${userProfile?.nome} ${userProfile?.cognome}` && !['risolta', 'chiusa'].includes(report.status) && !report.returnedToCreator) ? `
-        <span style="width: 10px; height: 10px; background-color: var(--danger); border-radius: 50%; display: inline-block; animation: pulse 1.5s infinite;" title="Segnalazione modificata"></span>
-    ` : ''}
-</div>
-                        <div class="subtitle" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.25rem;">
-    <span class="badge ${escapeHtml(getPriorityColor(report.priority))}">${escapeHtml(getPriorityDisplayText(report.priority))}</span>
-    <span class="badge ${escapeHtml(getStatusColor(report.status))}">${escapeHtml(report.status)}</span>
-    ${report.interestType ? `<span class="badge status-in-corso" style="text-transform: capitalize;">${escapeHtml(report.interestType)}</span>` : ''}
-    <span class="badge status-aperta">Dest: ${escapeHtml(report.recipientType.charAt(0).toUpperCase() + report.recipientType.slice(1))}</span>
-</div>
-                    </div>
-                </div>
-                <p class="form-label" style="padding-left: 64px; color: var(--secondary-text); margin-top: 0.75rem;">Inviata da: <strong>${escapeHtml(report.createdByUserType ? (report.createdByUserType.charAt(0).toUpperCase() + report.createdByUserType.slice(1)) : report.createdBy)}</strong></p>
-                ${report.forwardedBy ? `<p class="form-label" style="padding-left: 64px; color: var(--accent-color); margin-top: 0.5rem;">Inoltrata da: <strong>${escapeHtml(report.forwardedBy)}</strong> (${escapeHtml(report.originalRecipient)}) → Attualmente gestita da: <strong>${escapeHtml(report.recipientType.charAt(0).toUpperCase() + report.recipientType.slice(1))}</strong></p>` : ''}
-                ${isCreatorView && report.specificRecipientName ? `
-                <p class="form-label" style="padding-left: 64px; color: var(--accent-color); margin-top: 0.5rem;">Inviata a: <strong>${escapeHtml(report.specificRecipientName)}</strong></p>
-                ` : ''}
-                ${report.createdByPhone && (report.communicateOwnerPhone || (report.phoneConsent === true && userProfile?.tipoUtente === 'fornitore' && !isCreator)) ? `<p class="form-label" style="padding-left: 64px; color: var(--accent-color); margin-top: 0.5rem;">${THEME_ICONS.phone(14)} Telefono condomino: <strong>${escapeHtml(report.createdByPhone)}</strong></p>` : ''}
-                ${report.otherUiOwner ? `<p class="form-label" style="padding-left: 64px; color: var(--secondary-text); margin-top: 0.5rem;">Proprietario altra U.I.: <strong>${escapeHtml(report.otherUiOwner)}</strong></p>` : ''}
-                
-                ${/* Informazioni di contatto specifiche per Fornitore */ userProfile?.tipoUtente === 'fornitore' && report.shareContactWithSupplier ? `
-                    <div style="padding-left: 64px; margin-top: 0.75rem; padding: 0.75rem; background: var(--surface-color-light); border-radius: var(--radius-sm); border-left: 4px solid var(--accent-color);">
-                        <h4 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--accent-color);">${THEME_ICONS.clipboard(16)} Informazioni di contatto</h4>
-                        ${report.createdByPhone && (report.phoneConsent === true || report.communicateOwnerPhone) ? '' : '<p style="margin: 0.25rem 0; font-size: 0.85rem;">Telefono non condiviso dal richiedente.</p>'}
-                        <p style="margin: 0.25rem 0; font-size: 0.85rem;"><strong>Nome richiedente:</strong> ${escapeHtml(report.createdBy)}</p>
-                        ${report.otherUiOwner && report.communicateOtherUiPhone ? `<p style="margin: 0.25rem 0; font-size: 0.85rem;"><strong>Altra U.I. coinvolta:</strong> ${escapeHtml(report.otherUiOwner)}</p>` : ''}
-                        <p style="margin: 0.25rem 0; font-size: 0.85rem; color: var(--secondary-text);"><em>Informazioni condivise dall'amministratore</em></p>
-                    </div>
-                ` : ''}
-                
-                <p style="color: var(--secondary-text); margin-top: 0.5rem; padding-left: 64px;">${escapeHtml(report.description)}</p>
-
-                <div style="padding-left: 64px; margin-top: 0.75rem; font-size: 0.9rem;">
-                    <strong style="color: var(--primary-text);">UBICAZIONE (PIANO):</strong> 
-                    <span style="color: var(--secondary-text);">${report.propertyInfo ? `Interno ${escapeHtml(report.propertyInfo.interno)}, Piano ${escapeHtml(report.propertyInfo.piano)}` : escapeHtml(report.location)}</span>
-                </div>
-                
-                <!-- SEZIONE TIMESTAMP -->
-                <div style="padding-left: 64px; margin-top: 0.75rem; font-size: 0.85rem; color: var(--secondary-text);">
-                    <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
-                        <div>
-                            <strong>Creata:</strong> ${report.createdAt.toDate().toLocaleString('it-IT', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-            })}
-                        </div>
-                        ${report.takenInChargeAt ? `
-                            <div>
-                                <strong>Presa in carico:</strong> ${report.takenInChargeAt.toDate().toLocaleString('it-IT', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-            })}
-                            </div>
-                        ` : ''}
-                    </div>
-                </div>
-                <!-- FINE SEZIONE TIMESTAMP -->
-                
-                <!-- NUOVA SEZIONE PER VISUALIZZARE ALLEGATI -->
-                ${report.fileUrls && report.fileUrls.length > 0 ? `
-                    <div class="report-attachments-gallery">
-                        ${report.fileUrls.map(url => {
-                const isVideo = url.includes('.mp4') || url.includes('.mov') || url.includes('.webm');
-                const safeUrl = escapeHtml(sanitizeUrl(url));
-                return `
-                            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="gallery-item">
-                                ${isVideo
-                        ? `<video src="${safeUrl}" preload="metadata"></video>`
-                        : `<img src="${safeUrl}" alt="Allegato segnalazione">`
-                    }
-                            </a>`;
-            }).join('')}
-                    </div>
-                ` : ''}
-                <!-- FINE NUOVA SEZIONE -->
-
+            <article class="cb-poll cb-report">
+                <div class="cb-poll-head"><h3>${escapeHtml(report.title)}</h3><span class="cb-poll-state ${escapeHtml(stateClass)}">${escapeHtml(stateLabel)}</span></div>
+                <p class="cb-poll-info">${escapeHtml([report.reportNumber, when(report.createdAt)].filter(Boolean).join(' · '))}</p>
+                <p class="cb-report-kind${getPriorityColor(report.priority) === 'priority-alta' ? ' cb-urgent' : ''}">${escapeHtml(kind)}</p>
+                ${report.description ? `<p class="cb-poll-desc">${escapeHtml(report.description)}</p>` : ''}
+                <dl class="cb-report-data">${details.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
+                ${filesHtml(report.fileUrls)}
                 ${updatesHtml}
-                ${primaryActionButtonsHtml ? `<div class="report-actions-container">${primaryActionButtonsHtml}</div>` : ''}
-                ${forwardButtonHtml ? `<div class="report-actions-container">${forwardButtonHtml}</div>` : ''}
-                ${updateButtonHtml ? `<div class="report-actions-container">${updateButtonHtml}</div>` : ''}
-            </div>`;
+                ${primaryActionButtonsHtml ? `<div class="cb-report-actions">${primaryActionButtonsHtml}</div>` : ''}
+            </article>`;
         };
 
         const loadMyReports = () => {
@@ -20804,76 +20751,58 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
             }
         };
 
+        // Elenco utenti: una scheda per persona con le sue unità. La tabella per il PDF resta nella pagina, nascosta.
+        const roleLabelOf = (u) => u.tipoUtente === 'consigliere' && u.canAccessSupervisorFunctions === true ? 'Supervisore' : ROLE_LABELS[u.tipoUtente] || u.tipoUtente || 'Senza ruolo';
+        let listedUsers = [];
+        const drawUserList = () => {
+            const container = document.getElementById('user-summary-table-container');
+            if (!container) return;
+            const words = condoSearchText([document.getElementById('user-list-search')?.value || '']).split(/\s+/).filter(Boolean);
+            const role = document.getElementById('user-list-role')?.value || '';
+            const shown = listedUsers.map((u, i) => ({ ...u, i })).filter(({ user, official }) => {
+                if (role && roleLabelOf(user) !== role) return false;
+                const text = condoSearchText([user.nome, user.cognome, official, user.email, ...(user.proprieta || []).map(p => `int. ${p?.interno ?? ''} ${p?.gruppo || ''}`)]);
+                return words.every(w => text.includes(w));
+            });
+            const units = shown.reduce((sum, { user }) => sum + (user.proprieta || []).length, 0);
+            document.getElementById('user-list-counters').innerHTML = [[shown.length, 'Utenti', 'var(--accent-color)'], [units, 'Unità', 'var(--primary-text)'], [shown.reduce((sum, { user }) => sum + (Number(user.millesimiTotali) || 0), 0), 'Millesimi', 'var(--primary-text)']]
+                .map(([n, label, color]) => `<div class="cb-counter"><strong style="color: ${color};">${escapeHtml(readableNumber(n))}</strong><span>${label}</span></div>`).join('');
+            const pdfBtn = document.getElementById('user-summary-pdf-btn');
+            if (pdfBtn) pdfBtn.style.display = shown.length ? 'flex' : 'none';
+            if (!shown.length) { container.innerHTML = '<p class="cb-cards-none">Nessun utente trovato.</p>'; return; }
+            const fullName = (u) => [u.nome, u.cognome].filter(x => x && x !== '-').join(' ') || 'Senza nome';
+            const rows = shown.flatMap(({ user, official }) => (user.proprieta?.length ? user.proprieta : [null]).map(p => [roleLabelOf(user), user.nome, user.cognome, official || '-', user.email, p ? p.interno || 'N/D' : 'Nessuna', p ? p.piano ?? 'N/A' : 'N/A', p ? p.gruppo || 'N/D' : 'N/D', (Number(p?.millesimi) || 0).toFixed(2)]));
+            container.innerHTML = `<div class="cb-user-grid">${shown.map(({ user, official, i }) => `
+                <div class="cb-head-card">
+                    <div class="cb-head-name"><strong>${escapeHtml(fullName(user))}</strong><span class="cb-poll-state">${escapeHtml(roleLabelOf(user))}</span></div>
+                    ${[user.email, user.telefono, official && condoSearchText([official]) !== condoSearchText([`${user.cognome} ${user.nome}`]) ? `In anagrafica: ${official}` : ''].filter(Boolean).map(t => `<p class="cb-user-line">${escapeHtml(t)}</p>`).join('')}
+                    ${(user.proprieta || []).map(p => `
+                    <div class="cb-head-unit"><span>${escapeHtml([p?.interno ? `Int. ${p.interno}` : 'Unità', (p?.piano ?? '') !== '' ? `piano ${p.piano}` : '', p?.gruppo].filter(Boolean).join(', '))}</span><span>${escapeHtml(readableNumber(p?.millesimi))} mill.</span></div>`).join('')}
+                    ${pillBtn(`editListedUser(${i})`, 'Modifica')}
+                </div>`).join('')}</div>
+                <table class="data-table hidden"><thead><tr><th>Ruolo</th><th>Nome</th><th>Cognome</th><th>Nominativo anagrafica</th><th>Email</th><th>Proprietà</th><th>Piano</th><th>Raggruppamento</th><th>Millesimi</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(c ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+        };
+        window.editListedUser = (i) => openUserEditModal(listedUsers[i].user);
         const loadUserListTable = async () => {
             const container = document.getElementById('user-summary-table-container');
             if (!container) return;
             try {
-                if (typeof window.getUnifiedCondominiumRegistry === 'function') {
-                    await window.getUnifiedCondominiumRegistry();
-                }
+                if (typeof window.getUnifiedCondominiumRegistry === 'function') await window.getUnifiedCondominiumRegistry();
             } catch (e) { }
             try {
-                const searchTerm = document.getElementById('user-list-search')?.value.toLowerCase().trim() || '';
-                const usersSnapshot = await getDocs(query(usersReadCollection(), orderBy("cognome")));
-
-                const filteredUsers = usersSnapshot.docs.filter(doc => {
-                    if (!searchTerm) return true;
-                    const user = doc.data();
-                    const fullName = `${user.nome || ''} ${user.cognome || ''}`.toLowerCase();
-                    return fullName.includes(searchTerm);
+                const snapshot = await getDocs(query(usersReadCollection(), orderBy("cognome")));
+                if (!container.isConnected) return;
+                listedUsers = snapshot.docs.map(d => {
+                    const user = { id: d.id, ...d.data() }, official = window.getOfficialImportNominativo(user, d.data());
+                    return { user, official: official && official !== 'Condòmino' ? official : '' };
                 });
-
-                if (filteredUsers.length === 0) {
-                    container.innerHTML = '<div class="card empty-state"><p>Nessun utente trovato.</p></div>';
-                    return;
-                }
-
-                let tableHtml = `<table class="data-table"><thead><tr><th>Ruolo</th><th>Nome</th><th>Cognome</th><th>Nominativo anagrafica</th><th>Email</th><th>Proprietà</th><th>Piano</th><th>Raggruppamento</th><th>Millesimi</th></tr></thead><tbody>`;
-
-                filteredUsers.forEach(docSnap => {
-                    const user = docSnap.data();
-                    const officialNom = window.getOfficialImportNominativo({ id: docSnap.id, ...user }, user);
-                    const userObjectString = escapeHtml(JSON.stringify({ id: docSnap.id, ...user }));
-                    const editIconHtml = `<button class="inline-edit-btn" onclick='openUserEditModal(${userObjectString})' title="Modifica utente"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M14.06,9L15,9.94L5.92,19H5V18.08L14.06,9M17.66,3C17.41,3 17.15,3.1 16.96,3.29L15.13,5.12L18.88,8.87L20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18.17,3.09 17.92,3 17.66,3M14.06,6.19L3,17.25V21H6.75L17.81,9.94L14.06,6.19Z"/></svg></button>`;
-                    const createCell = (content) => `<div class="cell-content-wrapper"><span>${escapeHtml(content)}</span>${editIconHtml}</div>`;
-
-                    if (user.proprieta && user.proprieta.length > 0) {
-                        user.proprieta.forEach((prop, index) => {
-                            tableHtml += `<tr>
-                            <td data-label="Ruolo">${createCell(user.tipoUtente)}</td><td data-label="Nome">${createCell(user.nome)}</td><td data-label="Cognome">${createCell(user.cognome)}</td>
-                            <td data-label="Nominativo Anagrafica">${createCell(officialNom && officialNom !== 'Condòmino' ? officialNom : '-')}</td>
-                            <td data-label="Email">${createCell(user.email)}</td>
-                            <td data-label="Proprietà">${createCell(prop.interno || 'N/D')}</td>
-                            <td data-label="Piano">${createCell(prop.piano ?? 'N/A')}</td>
-                            <td data-label="Raggruppamento">${createCell(prop.gruppo || 'N/D')}</td>
-                            <td data-label="Millesimi">${createCell((prop.millesimi || 0).toFixed(2))}</td>
-                        </tr>`;
-                        });
-                    } else {
-                        tableHtml += `<tr>
-                        <td data-label="Ruolo">${createCell(user.tipoUtente)}</td>
-                        <td data-label="Nome">${createCell(user.nome)}</td>
-                        <td data-label="Cognome">${createCell(user.cognome)}</td>
-                        <td data-label="Nominativo Anagrafica">${createCell(officialNom && officialNom !== 'Condòmino' ? officialNom : '-')}</td>
-                        <td data-label="Email">${createCell(user.email)}</td>
-                        <td data-label="Proprietà">${createCell('Nessuna')}</td>
-                        <td data-label="Piano">${createCell('N/A')}</td>
-                        <td data-label="Raggruppamento">${createCell('N/D')}</td>
-                        <td data-label="Millesimi">${createCell('0.00')}</td>
-                    </tr>`;
-                    }
-                });
-
-                tableHtml += `</tbody></table>`;
-                container.innerHTML = tableHtml;
-
-                // Mostra il pulsante PDF
-                const pdfBtn = document.getElementById('user-summary-pdf-btn');
-                if (pdfBtn) pdfBtn.style.display = 'flex';
-
+                const select = document.getElementById('user-list-role'), chosen = select.value;
+                select.innerHTML = '<option value="">Tutti i ruoli</option>' + [...new Set(listedUsers.map(({ user }) => roleLabelOf(user)))].sort((a, b) => a.localeCompare(b, 'it')).map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+                select.value = chosen;
+                drawUserList();
             } catch (error) {
-                console.error("Errore nel caricare la tabella utenti:", error);
-                container.innerHTML = '<p>Errore nel caricamento della tabella utenti.</p>';
+                console.error("Errore nel caricare l'elenco utenti:", error);
+                container.innerHTML = `<p class="cb-cards-none">Elenco non disponibile: ${escapeHtml(friendlyError(error))}</p>`;
             }
         };
 
@@ -45718,7 +45647,7 @@ PROMEMORIA (Art. 67 disp. att. c.c.): Ricordati di farti consegnare dal delegant
             const table = document.querySelector('#elenco-condomini-container table.data-table');
             if (table) {
                 // Determina il titolo in base alla modalità attiva
-                const activeChip = document.querySelector('.filter-chips-container .chip.active');
+                const activeChip = document.querySelector('.cb-tabs [aria-selected="true"]');
                 const mode = activeChip ? activeChip.textContent : 'Elenco Condomini';
                 generateTablePDF(table, 'elenco-condomini', `Elenco Condomini - ${mode}`);
             } else {
