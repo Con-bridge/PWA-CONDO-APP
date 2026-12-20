@@ -1441,6 +1441,39 @@
             word-break: break-word;
         }
 
+        /* I testi dei pulsantoni e dei pulsanti stanno su una riga: se ne aggiungi uno, tienilo breve
+           (circa 20 caratteri nella griglia, 26 nei menu a elenco). Prova: testi-su-una-riga.cjs */
+        .dashboard-grid .dashboard-item p {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Il carattere segue la larghezza dello schermo: nomi completi, sempre su una riga */
+        @media (max-width: 480px) {
+            .dashboard-grid:not(.dashboard-grid-menu) .dashboard-item > p {
+                font-size: clamp(0.72rem, 3.55vw, 1rem);
+                padding-left: 0.25rem;
+            }
+
+            .dashboard-grid .menu-list-item p {
+                font-size: clamp(0.85rem, 4.1vw, 1.1rem) !important;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .menu-list-item {
+                gap: 1rem;
+                padding-left: 1.1rem;
+                padding-right: 1.1rem;
+            }
+
+            main .btn {
+                padding-left: 0.9rem;
+                padding-right: 0.9rem;
+            }
+        }
+
         /* NUOVO: Stile per i pulsanti nei menu a lista (es. Funzioni Admin) */
         /* AGGIUNTA: Layout a colonna singola per i menu su mobile */
         .dashboard-grid-menu {
@@ -4181,14 +4214,21 @@
         };
         window.syncRegisteredUnitsIndex = syncRegisteredUnitsIndex;
 
-        const adminCreateUser = async (email, password, profileData) => {
+        // Account creati dallo staff: nessuno conosce la password iniziale (casuale). La persona riceve
+        // l'email per sceglierne una; il link conferma anche che l'indirizzo è suo.
+        const randomPassword = () => 'Cb1!' + btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))));
+        const sendPasswordInvite = async (email) => {
+            try { await resetPassword(email); return "riceverà un'email per impostare la password."; }
+            catch (err) { console.warn('Email per la password non inviata:', err?.code || err); return "ma l'email non è partita: può usare \"Password dimenticata?\" nella pagina di accesso."; }
+        };
+        const adminCreateUser = async (email, profileData) => {
             const tempAppName = `user-creation-${Date.now()}`;
             const secondaryApp = initializeApp(firebaseConfig, tempAppName);
             enableAppCheck(secondaryApp);
             const secondaryAuth = getAuth(secondaryApp);
 
             try {
-                const newUserCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+                const newUserCredential = await createUserWithEmailAndPassword(secondaryAuth, email, randomPassword());
                 const newUserId = newUserCredential.user.uid;
 
                 const totalMillesimi = profileData.proprieta.reduce(((sum, prop) => sum + (parseFloat(prop.millesimi) || 0)), 0);
@@ -4222,14 +4262,14 @@
             }
         };
 
-        const adminCreateFornitore = async (email, password, fornitoreData) => {
+        const adminCreateFornitore = async (email, fornitoreData) => {
             const tempAppName = `fornitore-creation-${Date.now()}`;
             const secondaryApp = initializeApp(firebaseConfig, tempAppName);
             enableAppCheck(secondaryApp);
             const secondaryAuth = getAuth(secondaryApp);
 
             try {
-                const newUserCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+                const newUserCredential = await createUserWithEmailAndPassword(secondaryAuth, email, randomPassword());
                 const newUserId = newUserCredential.user.uid;
 
                 await setDoc(doc(db, "users", newUserId), {
@@ -4373,7 +4413,7 @@
             'userManagement_list', 'userManagement_edit', 'gestoreFunzioniSupervisore', 'periodiAmministrativi', 'gestioneCategorieSegnalazioni', 'gestione_archivio',
             'impostazioniSondaggi', 'abilitaServizi', 'registroBackup', 'convalidaCondomini', 'puliziaDati', 'cronologiaAttivita', 'backupDatabase'];
         // Schermate che l'adm apre anche senza condominio.
-        const ADM_FREE_PAGES = ['dashboard', 'gestioneGruppi', 'nuovoCondominio', 'accountOrfani', 'profilo'];
+        const ADM_FREE_PAGES = ['dashboard', 'proprieta', 'gestioneAccount', 'gestisciCondomini', 'gestioneGruppi', 'nuovoCondominio', 'accountOrfani', 'profilo'];
         // Membri di ogni condominio (solo adm), letti una volta alla prima ricerca di almeno 3 lettere.
         let condoMembers = null;
         const loadCondoMembers = () => condoMembers ||= Promise.all(myCondos.map(async (c) => {
@@ -4477,7 +4517,7 @@
                             <input type="search" id="${p}-studio-search" oninput="onStudioSearch('${p}', this.value)" onfocus="renderStudioOptions('${p}')" onblur="setTimeout(() => { if (document.activeElement !== this) document.getElementById('${p}-studio-list')?.classList.add('hidden'); }, 150)" ${noEnter} placeholder="Caricamento..." class="form-input" autocomplete="off" disabled>
                             <div id="${p}-studio-list" class="custom-dropdown-list hidden" style="position: static; margin-top: 4px;"></div>
                             <p id="${p}-studio-message" class="hidden" style="font-size: 0.8rem; margin: 0.4rem 0 0;"></p>
-                            <button type="button" id="${p}-new-trigger" onclick="openNewStudioDialog('${p}')" style="background: none; border: none; padding: 0.5rem 0 0; color: var(--accent-color); font-size: 0.85rem; font-weight: 600; text-decoration: underline; cursor: pointer; text-align: left;">Non è nell'elenco? Crea un nuovo amministratore</button>
+                            <button type="button" id="${p}-new-trigger" onclick="openNewStudioDialog('${p}')" style="background: none; border: none; padding: 0.5rem 0 0; color: var(--accent-color); font-size: 0.85rem; font-weight: 600; text-decoration: underline; cursor: pointer; text-align: left;">Crea un nuovo amministratore</button>
                             <p style="color: var(--secondary-text); font-size: 0.8rem; margin: 0.4rem 0 0;">Vedrà subito il condominio nel suo selettore. Password, link e QR servono ai condòmini.</p>
                         </div>`;
         };
@@ -4637,42 +4677,160 @@
             condoAdminsLoaded = true;
         };
         const adminNamesOf = (c) => (c.amministratori || []).map(a => a.nome).join(', ');
-        // (adm) Vista "Amministratori e condomini": ogni amministratore con i condomini che gestisce.
-        window.openCondoAdminsView = async () => {
-            await loadCondoAdmins(true);
-            const byAdmin = new Map();
-            (await loadStudi(true).catch(() => [])).forEach(st => byAdmin.set(st.uid, { ...st, condos: [] }));
-            const orphans = [];
-            for (const c of myCondos) {
-                if (!c.amministratori?.length) { orphans.push(c); continue; }
-                for (const a of c.amministratori) {
-                    if (!byAdmin.has(a.uid)) byAdmin.set(a.uid, { ...a, condos: [] });
-                    byAdmin.get(a.uid).condos.push(c);
-                }
+        // (adm) Gestione amministratori: elenco con i condomini di ciascuno, creazione, modifica, eliminazione.
+        const pillBtn = (onclick, label, danger = false) => `<button type="button" onclick="${escapeHtml(onclick)}" style="height: 38px; background: var(--surface-color-light); border: none; border-radius: 99px; cursor: pointer; font-family: inherit; font-size: 0.88rem; font-weight: 600; color: ${danger ? 'var(--danger)' : 'var(--primary-text)'};">${label}</button>`;
+        const loadAdminsWithCondos = async () => {
+            const [studi] = await Promise.all([loadStudi(true), loadCondoAdmins(true)]);
+            // Il nome aggiornato è quello del profilo: la copia nel condominio arriva poco dopo.
+            for (const c of myCondos) for (const a of c.amministratori || []) {
+                const st = studi.find(x => x.uid === a.uid);
+                if (st) Object.assign(a, { nome: st.nome, email: st.email });
             }
-            const condoBtn = (c) => `<button type="button" onclick="pickCondoFromSwitcher('${escapeJsAttr(c.id)}')" style="display: block; width: 100%; text-align: left; padding: 0.55rem 0.75rem; margin-top: 0.4rem; border-radius: 8px; border: 1px solid ${c.id === activeCondoId ? 'var(--accent-color)' : 'transparent'}; background: var(--surface-color-light); color: var(--primary-text); cursor: pointer;"><span style="font-weight: 600;">${escapeHtml(c.nome || 'Condominio senza nome')}</span>${(c.indirizzo || c.comune) ? `<span style="font-size: 0.78rem; color: var(--secondary-text);"> · ${escapeHtml([c.indirizzo, c.comune].filter(Boolean).join(', '))}</span>` : ''}</button>`;
-            const group = (title, subtitle, condos, search) => `
-                <div class="cb-admin-group card" data-search="${escapeHtml(condoSearchText([search, ...condos.map(c => [c.nome, c.indirizzo, c.comune].join(' '))]))}" style="margin: 0; padding: 0.9rem 1rem;">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
-                        <strong style="font-size: 1rem;">${escapeHtml(title)}</strong>
-                        <span style="font-size: 0.8rem; color: var(--accent-color); font-weight: 700; white-space: nowrap;">${escapeHtml(condos.length)} ${condos.length === 1 ? 'condominio' : 'condomini'}</span>
-                    </div>
-                    ${subtitle ? `<div style="font-size: 0.8rem; color: var(--secondary-text);">${escapeHtml(subtitle)}</div>` : ''}
-                    ${condos.map(condoBtn).join('')}
-                </div>`;
-            const admins = [...byAdmin.values()].sort((a, b) => a.nome.localeCompare(b.nome));
-            const html = admins.map(a => group(a.nome, a.email, a.condos, `${a.nome} ${a.email}`)).join('')
-                + (orphans.length ? group('Senza amministratore', 'Assegnalo con la matita nel selettore', orphans, 'senza amministratore') : '');
-            showModal('Amministratori e condomini', `
+            return studi;
+        };
+        const condosOfAdmin = (uid) => myCondos.filter(c => (c.amministratori || []).some(a => a.uid === uid));
+        window.openCondoAdminsView = async (notice = '') => {
+            let studi;
+            try { studi = await loadAdminsWithCondos(); }
+            catch (err) { await customAlert('Elenco degli amministratori non disponibile: ' + friendlyError(err)); return; }
+            const rows = studi.map(st => {
+                const condos = condosOfAdmin(st.uid);
+                return `
+                    <div class="cb-admin-group" data-uid="${escapeHtml(st.uid)}" data-search="${escapeHtml(condoSearchText([st.nome, st.email, ...condos.map(c => c.nome)]))}" style="padding: 0.9rem 1rem; border-bottom: 1px solid var(--surface-color-light);">
+                        <div style="font-weight: 600; overflow-wrap: anywhere;">${escapeHtml(st.nome)}</div>
+                        <div style="font-size: 0.8rem; color: var(--secondary-text); overflow-wrap: anywhere;">${escapeHtml(st.email)}</div>
+                        <div class="cb-admin-condos" style="font-size: 0.8rem; color: ${condos.length ? 'var(--accent-color)' : 'var(--secondary-text)'}; margin-top: 0.15rem; overflow-wrap: anywhere;">${escapeHtml(condos.map(c => c.nome || 'Condominio senza nome').join(', ') || 'Nessun condominio')}</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.75rem;">
+                            ${pillBtn(`openStudioForm('${escapeJsAttr(st.uid)}')`, 'Modifica')}
+                            ${pillBtn(`deleteStudioFromView('${escapeJsAttr(st.uid)}')`, 'Elimina', true)}
+                        </div>
+                    </div>`;
+            }).join('');
+            const orphans = myCondos.filter(c => !c.amministratori?.length);
+            showModal('Gestione amministratori', `
                 <div style="position: relative; text-align: left !important; width: 100%; height: 100%; display: flex; flex-direction: column; flex: 1 1 0%; min-height: 0; overflow: hidden;">
-                    <div style="flex-shrink: 0; margin-bottom: 0.75rem;">
-                        <input type="search" oninput="filterCondoAdminsView(this.value)" placeholder="Cerca amministratore o condominio..." class="form-input" autocomplete="off" aria-label="Cerca amministratore o condominio">
+                    <div style="flex-shrink: 0; margin-bottom: 0.9rem; position: relative;">
+                        ${condoSearchIcon}
+                        <input type="search" id="condo-admins-search" oninput="filterCondoAdminsView(this.value)" placeholder="Cerca per nome o condominio" class="form-input" autocomplete="off" aria-label="Cerca amministratore per nome, email o condominio" style="${CONDO_SEARCH_STYLE}">
                     </div>
-                    <div style="flex: 1 1 0%; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; -webkit-overflow-scrolling: touch;">
-                        ${html || '<p style="color: var(--secondary-text);">Nessun condominio.</p>'}
-                        <p id="condo-admins-empty" class="hidden" style="color: var(--secondary-text); margin: 0.5rem 0;">Nessun risultato.</p>
+                    <div id="condo-admins-notice" class="message-box success" role="status" style="flex-shrink: 0; display: ${notice ? 'block' : 'none'}; margin: 0 0 0.9rem;">${escapeHtml(notice)}</div>
+                    <div style="flex: 1 1 0%; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;">
+                        <div style="${CONDO_LIST_STYLE}">
+                            ${rows}
+                            <p id="condo-admins-empty" class="${rows ? 'hidden' : ''}" style="color: var(--secondary-text); margin: 0; padding: 1rem;">Nessun amministratore.</p>
+                        </div>
+                        ${orphans.length ? `<p id="condo-admins-orphans" style="font-size: 0.82rem; line-height: 1.45; color: var(--secondary-text); margin: 0.9rem 0.25rem 0;"><strong style="color: var(--warning);">Senza amministratore:</strong> ${escapeHtml(orphans.map(c => c.nome || 'Condominio senza nome').join(', '))}</p>` : ''}
+                    </div>
+                    <div style="flex-shrink: 0; display: flex; padding: 0.75rem 0 max(0.4rem, env(safe-area-inset-bottom));">
+                        <button type="button" id="condo-admins-new" class="btn btn-primary" onclick="openStudioForm('')" style="flex: 1 1 0; height: 44px; font-size: 0.9rem; font-weight: 700; border-radius: 99px;">Crea amministratore</button>
                     </div>
                 </div>`, true);
+        };
+        // Modulo unico: uid vuoto = nuovo amministratore.
+        window.openStudioForm = (uid) => {
+            if (userProfile?.tipoUtente !== 'adm') return;
+            const st = uid ? (studiCache || []).find(x => x.uid === uid) : null;
+            if (uid && !st) return;
+            const field = (id, label, value, extra) => `<div class="form-group" style="margin: 0;"><label for="${escapeHtml(id)}" class="form-label">${escapeHtml(label)}</label><input id="${escapeHtml(id)}" class="form-input" value="${escapeHtml(value || '')}" ${extra}></div>`;
+            const condos = myCondos.map(c => {
+                const mine = !!uid && (c.amministratori || []).some(a => a.uid === uid);
+                const others = (c.amministratori || []).filter(a => a.uid !== uid).map(a => a.nome).join(', ');
+                return `
+                            <label class="cb-studio-condo" data-search="${escapeHtml(condoSearchText([c.nome]))}" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; cursor: pointer; border-bottom: 1px solid var(--surface-color-light);">
+                                <input type="checkbox" value="${escapeHtml(c.id)}" ${mine ? 'checked' : ''} style="width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--accent-color);">
+                                <span style="min-width: 0;">
+                                    <span style="display: block; font-weight: 600; overflow-wrap: anywhere;">${escapeHtml(c.nome || 'Condominio senza nome')}</span>
+                                    <span style="display: block; font-size: 0.8rem; color: var(--secondary-text); overflow-wrap: anywhere;">${escapeHtml(others ? 'Ora: ' + others : mine ? 'Assegnato' : 'Senza amministratore')}</span>
+                                </span>
+                            </label>`;
+            }).join('');
+            closeModalThen(() => showModal(st ? 'Modifica amministratore' : 'Crea amministratore', `
+                <form id="studio-form" data-uid="${escapeHtml(uid)}" onsubmit="event.preventDefault(); saveStudioForm(this);" style="text-align: left !important; width: 100%; height: 100%; display: flex; flex-direction: column; flex: 1 1 0%; min-height: 0; overflow: hidden;">
+                    <div style="flex: 1 1 0%; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; -webkit-overflow-scrolling: touch;">
+                        ${field('studio-nome', 'Nome o nome dello studio', st?.personaNome, 'type="text" required maxlength="60"')}
+                        ${field('studio-cognome', 'Cognome (facoltativo)', st?.cognome, 'type="text" maxlength="60"')}
+                        ${field('studio-email', st ? 'Email di accesso (non modificabile)' : 'Email', st?.email, st ? 'type="email" disabled' : 'type="email" required placeholder="email@studio.it"')}
+                        ${field('studio-telefono', 'Telefono (facoltativo)', st?.telefono, 'type="tel" maxlength="30"')}
+                        ${st ? '' : '<p style="color: var(--secondary-text); font-size: 0.8rem; margin: 0;">Riceverà un\'email per impostare la password.</p>'}
+                        <div>
+                            <div class="form-label">Condomini assegnati</div>
+                            ${myCondos.length > 6 ? `<input type="search" oninput="filterStudioCondos(this.value)" onkeydown="if (event.key === 'Enter') event.preventDefault();" placeholder="Cerca condominio" class="form-input" autocomplete="off" aria-label="Cerca condominio" style="margin-bottom: 0.6rem;">` : ''}
+                            <div style="${CONDO_LIST_STYLE}">${condos || '<p style="color: var(--secondary-text); margin: 0; padding: 1rem;">Nessun condominio.</p>'}</div>
+                        </div>
+                    </div>
+                    <div id="studio-form-message" class="message-box error" role="alert" style="flex-shrink: 0; margin: 0.75rem 0 0;"></div>
+                    <div style="flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; padding: 0.75rem 0 max(0.4rem, env(safe-area-inset-bottom));">
+                        <button type="button" class="btn btn-secondary" onclick="closeModalThen(openCondoAdminsView)" style="height: 44px; font-size: 0.9rem; font-weight: 700; border-radius: 99px;">Annulla</button>
+                        <button type="submit" class="btn btn-primary" style="height: 44px; font-size: 0.9rem; font-weight: 700; border-radius: 99px;">${st ? 'Salva' : 'Crea'}</button>
+                    </div>
+                </form>`, true));
+        };
+        window.filterStudioCondos = (q) => {
+            const words = condoSearchText([q]).split(/\s+/).filter(Boolean);
+            document.querySelectorAll('.cb-studio-condo').forEach(r => { r.style.display = words.every(w => r.dataset.search.includes(w)) ? 'flex' : 'none'; });
+        };
+        window.saveStudioForm = async (form) => {
+            const uid = form.dataset.uid;
+            const val = (k) => document.getElementById('studio-' + k).value.trim();
+            const box = document.getElementById('studio-form-message');
+            const btn = form.querySelector('button[type=submit]');
+            const fail = (text) => { box.textContent = text; box.style.display = 'block'; btn.disabled = false; };
+            box.style.display = 'none';
+            const data = { nome: val('nome'), cognome: val('cognome'), telefono: val('telefono') };
+            if (!data.nome) return fail('Il nome è obbligatorio.');
+            const email = val('email').toLowerCase();
+            if (!uid && (studiCache || []).some(x => (x.email || '').toLowerCase() === email)) return fail("Questa email è già di un amministratore dell'elenco: usa Modifica.");
+            const condomini = [...form.querySelectorAll('.cb-studio-condo input:checked')].map(x => x.value);
+            const before = uid ? condosOfAdmin(uid).map(c => c.id) : [];
+            const nameOf = (id) => myCondos.find(c => c.id === id)?.nome || 'Condominio senza nome';
+            const replaced = condomini.filter(id => !before.includes(id)).map(id => ({ id, now: adminNamesOf(myCondos.find(c => c.id === id) || {}) })).filter(x => x.now);
+            const left = before.filter(id => !condomini.includes(id));
+            const lines = [...replaced.map(x => `${nameOf(x.id)}: sostituisce ${x.now}`), ...left.map(id => `${nameOf(id)}: non lo amministra più`)];
+            btn.disabled = true;
+            if (lines.length && !await customConfirm(`Cambiano questi incarichi:\n\n${lines.join('\n')}\n\nContinuare?`, 'Continua', 'Annulla')) { btn.disabled = false; return; }
+            let target = uid, notice = 'Modifiche salvate.';
+            try {
+                if (!uid) {
+                    const created = await callFunction('createStudio', { nome: data.nome, cognome: data.cognome, email });
+                    target = created.uid;
+                    if (created.existing) {
+                        // Persona già registrata: i suoi dati restano quelli che ha scritto lei.
+                        for (const k of Object.keys(data)) delete data[k];
+                        notice = `${created.nome} aveva già un account: ora è tra gli amministratori e usa la sua password.`;
+                    } else {
+                        notice = await resetPassword(created.email).then(() => `${created.nome} creato: riceverà l'email per impostare la password.`,
+                            () => `${created.nome} creato, ma l'email non è partita: può usare "Password dimenticata?" nella pagina di accesso.`);
+                    }
+                }
+            } catch (err) { return fail(friendlyError(err)); }
+            try {
+                await callFunction('updateStudio', { uid: target, ...data, condomini });
+            } catch (err) {
+                if (uid) return fail('Salvataggio non riuscito: ' + friendlyError(err));
+                notice += ' Telefono e condomini non sono stati salvati: riprova da Modifica.';
+            }
+            closeModalThen(() => openCondoAdminsView(notice));
+        };
+        window.deleteStudioFromView = async (uid) => {
+            if (userProfile?.tipoUtente !== 'adm') return;
+            let info;
+            try { info = await callFunction('deleteStudio', { uid, anteprima: true }); }
+            catch (err) { await customAlert('Eliminazione non disponibile: ' + friendlyError(err)); return; }
+            const names = info.condomini.map(id => myCondos.find(c => c.id === id)?.nome || 'Condominio senza nome');
+            const text = [
+                info.accountResta
+                    ? `${info.nome} è iscritto anche con un altro ruolo o possiede delle unità: perde solo l'incarico di amministratore, l'account resta.`
+                    : `Eliminare ${info.nome}? L'account verrà cancellato e non si può annullare. Segnalazioni, comunicazioni e assemblee dei condomini restano.`,
+                names.length ? `Restano senza questo amministratore: ${names.join(', ')}.` : '',
+                'Per confermare scrivi il nome: ' + info.nome
+            ].filter(Boolean).join('\n\n');
+            const typed = await customPrompt(text);
+            if (typed === null || typed === undefined) return;
+            if (typed.trim() !== info.nome.trim()) { await customAlert('Il nome non corrisponde: non è stato eliminato nulla.'); return; }
+            try {
+                const res = await callFunction('deleteStudio', { uid, conferma: typed.trim() });
+                closeModalThen(() => openCondoAdminsView(res.accountResta ? `${res.nome} non è più amministratore.` : `${res.nome} è stato eliminato.`));
+            } catch (err) { await customAlert('Eliminazione non riuscita: ' + friendlyError(err)); }
         };
         window.filterCondoAdminsView = (q) => {
             const words = condoSearchText([q]).split(/\s+/).filter(Boolean);
@@ -4687,9 +4845,8 @@
         window.openCondoSwitcher = async () => {
             const isAdm = userProfile?.tipoUtente === 'adm';
             await loadCondoAdmins();
-            const action = (onclick, label, danger = false) => `<button type="button" onclick="${escapeHtml(onclick)}" style="height: 38px; background: var(--surface-color-light); border: none; border-radius: 99px; cursor: pointer; font-family: inherit; font-size: 0.88rem; font-weight: 600; color: ${danger ? 'var(--danger)' : 'var(--primary-text)'};">${label}</button>`;
             const rows = myCondos.map(c => condoRowHtml(c, `pickCondoFromSwitcher('${escapeJsAttr(c.id)}')`, isAdm
-                ? action(`openEditCondo('${escapeJsAttr(c.id)}')`, 'Modifica') + action(`deleteCondoFromSwitcher('${escapeJsAttr(c.id)}')`, 'Elimina', true) : '')).join('');
+                ? pillBtn(`openEditCondo('${escapeJsAttr(c.id)}')`, 'Modifica') + pillBtn(`deleteCondoFromSwitcher('${escapeJsAttr(c.id)}')`, 'Elimina', true) : '')).join('');
             // In basso: uno o due pulsanti, sempre larghi uguali
             const barBtn = (id, onclick, label, primary) => `<button type="button" id="${escapeHtml(id)}" class="btn ${primary ? 'btn-primary' : 'btn-secondary'}" onclick="${escapeHtml(onclick)}" style="flex: 1 1 0; min-width: 0; height: 44px; padding: 0 0.5rem; font-size: 0.9rem; font-weight: 700; border-radius: 99px;">${label}</button>`;
             const actions = [
@@ -4827,27 +4984,23 @@
             closeModalThen(() => { if (cid !== activeCondoId) switchCondo(cid, stay ? currentPage : 'dashboard'); });
         };
         window.openNewCondoForm = () => navigateTo('nuovoCondominio');
-        // Riquadro nello stile dei sottomenu delle Funzioni admin (icona verde, testo a sinistra).
-        // color: per le azioni pericolose (es. var(--danger)) colora icona e testo.
-        const menuTileHtml = (onclick, label, icon, color = '') => `<div onclick="${onclick}" class="dashboard-item" role="button" tabindex="0"><div class="menu-list-item"><svg fill="currentColor" viewBox="0 0 24 24" style="width: 32px; height: 32px; flex-shrink: 0;${color ? ` color: ${color};` : ''}"><path d="${icon}"/></svg><p style="text-align: left; font-size: 1.1rem;${color ? ` color: ${color};` : ''}">${label}</p></div></div>`;
-        // Impostazioni > Gestisci condomini (adm e amministratore)
-        window.openManageCondosModal = () => {
-            const btn = menuTileHtml;
-            showModal('Gestisci condomini', `
-                <div style="position: relative; text-align: left !important; width: 100%; height: 100%; display: flex; flex-direction: column; flex: 1 1 0%; min-height: 0; overflow: hidden;">
-                    <div style="flex: 1 1 0%; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; -webkit-overflow-scrolling: touch;">
-                        <p style="color: var(--secondary-text); font-size: 0.9rem; line-height: 1.45; margin: 0;">Condominio attivo: <strong style="color: var(--primary-text);">${escapeHtml(activeCondo?.nome || 'nessuno')}</strong></p>
-                        <div class="dashboard-grid dashboard-grid-menu" style="margin: 0;">
-                        ${btn('closeModalThen(openCondoSwitcher)', 'Seleziona condominio', 'M3,3H11V11H3V3M13,3H21V11H13V3M3,13H11V21H3V13M18,13H16V16H13V18H16V21H18V18H21V16H18V13Z')}
-                        ${canCreateCondo() ? btn('closeModalThen(openNewCondoForm)', 'Crea condominio', 'M3,2H15V11.1A7,7 0 0,0 11.1,21H3V2ZM5.5,5V7H7.5V5H5.5ZM10.5,5V7H12.5V5H10.5ZM5.5,9V11H7.5V9H5.5ZM10.5,9V11H12.5V9H10.5ZM5.5,13V15H7.5V13H5.5ZM16.5,13.5H18.5V16.5H21.5V18.5H18.5V21.5H16.5V18.5H13.5V16.5H16.5V13.5Z') : ''}
-                        ${btn("closeModalThen(() => navigateTo('condominioInviti'))", 'Condominio e inviti', 'M12,3L2,12H5V20H10V14H14V20H19V12H22L12,3Z')}
-                        ${userProfile?.tipoUtente === 'adm' ? btn('closeModalThen(openCondoAdminsView)', 'Amministratori e condomini', 'M16,11C17.66,11 18.99,9.66 18.99,8C18.99,6.34 17.66,5 16,5C14.34,5 13,6.34 13,8C13,9.66 14.34,11 16,11M8,11C9.66,11 10.99,9.66 10.99,8C10.99,6.34 9.66,5 8,5C6.34,5 5,6.34 5,8C5,9.66 6.34,11 8,11M8,13C5.67,13 1,14.17 1,16.5V19H15V16.5C15,14.17 10.33,13 8,13M16,13C15.71,13 15.38,13 15.03,13.05C16.19,13.89 17,15 17,16.5V19H23V16.5C23,14.17 18.33,13 16,13Z') : ''}
-                        </div>
-                    </div>
-                    <div style="margin-top: auto; padding-top: 0.5rem; padding-bottom: max(0.4rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--surface-color-light); width: 100%; flex-shrink: 0;">
-                        <button type="button" class="btn btn-secondary w-full" onclick="hideModal()" style="width: 100%; height: 42px; font-size: 0.9rem; font-weight: 700; border-radius: 8px;">Chiudi</button>
-                    </div>
-                </div>`, true);
+        // Pulsantone come quelli della Home. danger: per le azioni pericolose.
+        const bigTileHtml = (onclick, label, icon, danger = false) => `<div onclick="${escapeHtml(onclick)}" class="dashboard-item" role="button" tabindex="0"><div class="dashboard-card"><svg fill="currentColor" viewBox="0 0 24 24"${danger ? ' style="color: var(--danger);"' : ''}><path d="${icon}"/></svg></div><p${danger ? ' style="color: var(--danger);"' : ''}>${escapeHtml(label)}</p></div>`;
+        // Gestione condomini: quattro pulsantoni per l'adm, due per l'amministratore.
+        const renderGestisciCondomini = () => {
+            const btn = bigTileHtml;
+            return `
+            ${renderHeader('Gestione condomini')}
+            <main>
+                <h2 class="section-title">Gestione condomini</h2>
+                <div id="manage-condos-grid" class="dashboard-grid">
+                    ${btn('openCondoSwitcher()', 'Seleziona condominio', 'M3,3H11V11H3V3M13,3H21V11H13V3M3,13H11V21H3V13M18,13H16V16H13V18H16V21H18V18H21V16H18V13Z')}
+                    ${canCreateCondo() ? btn('openNewCondoForm()', 'Crea condominio', 'M3,2H15V11.1A7,7 0 0,0 11.1,21H3V2ZM5.5,5V7H7.5V5H5.5ZM10.5,5V7H12.5V5H10.5ZM5.5,9V11H7.5V9H5.5ZM10.5,9V11H12.5V9H10.5ZM5.5,13V15H7.5V13H5.5ZM16.5,13.5H18.5V16.5H21.5V18.5H18.5V21.5H16.5V18.5H13.5V16.5H16.5V13.5Z') : ''}
+                    ${btn("navigateTo('condominioInviti')", 'Codice e inviti', 'M12,3L2,12H5V20H10V14H14V20H19V12H22L12,3Z')}
+                    ${userProfile?.tipoUtente === 'adm' ? btn('openCondoAdminsView()', 'Amministratori', 'M16,11C17.66,11 18.99,9.66 18.99,8C18.99,6.34 17.66,5 16,5C14.34,5 13,6.34 13,8C13,9.66 14.34,11 16,11M8,11C9.66,11 10.99,9.66 10.99,8C10.99,6.34 9.66,5 8,5C6.34,5 5,6.34 5,8C5,9.66 6.34,11 8,11M8,13C5.67,13 1,14.17 1,16.5V19H15V16.5C15,14.17 10.33,13 8,13M16,13C15.71,13 15.38,13 15.03,13.05C16.19,13.89 17,15 17,16.5V19H23V16.5C23,14.17 18.33,13 16,13Z') : ''}
+                </div>
+            </main>
+            ${renderBottomNavigation()}`;
         };
 
         // ===== CONDOMINIO E INVITI =====
@@ -5502,11 +5655,7 @@
                         <div class="form-group">
                             <label for="fornitore-email" class="form-label">Email</label>
                             <input id="fornitore-email" type="email" required class="form-input">
-                        </div>
-
-                        <div class="form-group">
-                            <label for="fornitore-password" class="form-label">Password temporanea</label>
-                            <input id="fornitore-password" type="password" required class="form-input">
+                            <p class="password-invite-note" style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.4rem 0 0;">Riceverà un'email per impostare la password.</p>
                         </div>
 
                         <div class="flex justify-end pt-2">
@@ -5534,16 +5683,16 @@
                         telefono2: document.getElementById('fornitore-telefono2').value
                     };
                     const email = document.getElementById('fornitore-email').value;
-                    const password = document.getElementById('fornitore-password').value;
 
-                    if (!fornitoreData.nomeAzienda || !fornitoreData.tipoServizio || !email || !password) {
+                    if (!fornitoreData.nomeAzienda || !fornitoreData.tipoServizio || !email) {
                         throw new Error('Tutti i campi obbligatori devono essere compilati.');
                     }
 
-                    await adminCreateFornitore(email, password, fornitoreData);
+                    await adminCreateFornitore(email, fornitoreData);
+                    const esito = await sendPasswordInvite(email);
 
                     messageBox.className = 'message-box success';
-                    messageBox.textContent = `Account fornitore per "${fornitoreData.nomeAzienda}" creato con successo!`;
+                    messageBox.textContent = `"${fornitoreData.nomeAzienda}" creato: ${esito}`;
                     messageBox.style.display = 'block';
                     form.reset();
 
@@ -6353,6 +6502,9 @@
                     <div onclick="navigateTo('profilo'); hideAppThreeDotsMenu();" class="whatsapp-menu-item" style="padding: 0.7rem 1rem; cursor: pointer; font-weight: 600; font-size: 0.9rem; color: var(--primary-text);">
                         <span>Impostazioni</span>
                     </div>
+                    <div id="three-dots-logout" onclick="hideAppThreeDotsMenu(); logout();" class="whatsapp-menu-item" style="padding: 0.7rem 1rem; cursor: pointer; font-weight: 600; font-size: 0.9rem; color: var(--danger);">
+                        <span>Esci</span>
+                    </div>
                 </div>
             </header>`;
         };
@@ -6479,7 +6631,7 @@
                 const item = (page, label, icon) => `<a href="#" onclick="navigateTo('${escapeJsAttr(page)}', event)" class="nav-item ${currentPage === page ? 'active' : ''}"><svg fill="currentColor" viewBox="0 0 24 24"><path d="${icon}"/></svg><span>${label}</span></a>`;
                 return `<nav class="bottom-nav">
                     ${item('dashboard', 'Home', 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z')}
-                    <a href="#" onclick="event.preventDefault(); openManageCondosModal()" class="nav-item"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M19,2H9C7.9,2 7,2.9 7,4V8H5C3.9,8 3,8.9 3,10V22H11V18H13V22H21V4C21,2.9 20.1,2 19,2M9,20H5V18H9V20M9,16H5V14H9V16M9,12H5V10H9V12M13,16H11V14H13V16M13,12H11V10H13V12M13,8H11V6H13V8M19,20H15V18H19V20M19,16H15V14H19V16M19,12H15V10H19V12M19,8H15V6H19V8Z"/></svg><span>Condomini</span></a>
+                    ${item('gestisciCondomini', 'Condomini', 'M19,2H9C7.9,2 7,2.9 7,4V8H5C3.9,8 3,8.9 3,10V22H11V18H13V22H21V4C21,2.9 20.1,2 19,2M9,20H5V18H9V20M9,16H5V14H9V16M9,12H5V10H9V12M13,16H11V14H13V16M13,12H11V10H13V12M13,8H11V6H13V8M19,20H15V18H19V20M19,16H15V14H19V16M19,12H15V10H19V12M19,8H15V6H19V8Z')}
                     ${item('gestioneGruppi', 'Funzioni', 'M10,2H14A2,2 0 0,1 16,4V6H20A2,2 0 0,1 22,8V19A2,2 0 0,1 20,21H4A2,2 0 0,1 2,19V8A2,2 0 0,1 4,6H8V4A2,2 0 0,1 10,2M14,6V4H10V6H14Z')}
                     ${item('profilo', 'Profilo', 'M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z')}
                 </nav>`;
@@ -6640,16 +6792,16 @@
                             <div class="dashboard-card">
                                <svg fill="currentColor" viewBox="0 0 24 24"><path d="M10,2H14A2,2 0 0,1 16,4V6H20A2,2 0 0,1 22,8V19A2,2 0 0,1 20,21H4A2,2 0 0,1 2,19V8A2,2 0 0,1 4,6H8V4A2,2 0 0,1 10,2M14,6V4H10V6H14Z"/></svg>
                             </div>
-                            <p>Funzioni amministratore</p>
+                            <p>Area amministratore</p>
                         </div>
                     `);
                 // Accanto: Gestione condominii (selezione e inviti)
                 dashboardItemsHtml.push(`
-                        <div onclick="openManageCondosModal()" class="dashboard-item">
+                        <div onclick="navigateTo('gestisciCondomini')" class="dashboard-item">
                             <div class="dashboard-card">
                                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19,2H9C7.9,2 7,2.9 7,4V8H5C3.9,8 3,8.9 3,10V22H11V18H13V22H21V4C21,2.9 20.1,2 19,2M9,20H5V18H9V20M9,16H5V14H9V16M9,12H5V10H9V12M13,16H11V14H13V16M13,12H11V10H13V12M13,8H11V6H13V8M17,16H15V14H17V16M17,12H15V10H17V12M17,8H15V6H17V8M17,4H15V4H17Z"/></svg>
                             </div>
-                            <p>Gestione condominii</p>
+                            <p>Gestione condomini</p>
                         </div>
                     `);
             }
@@ -6658,11 +6810,11 @@
             // L'adm ha già Funzioni admin: al posto di Funzioni supervisore vede Gestione condominii.
             if (userProfile?.tipoUtente === 'adm') {
                 dashboardItemsHtml.push(`
-                        <div onclick="openManageCondosModal()" class="dashboard-item">
+                        <div onclick="navigateTo('gestisciCondomini')" class="dashboard-item">
                             <div class="dashboard-card">
                                 <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19,2H9C7.9,2 7,2.9 7,4V8H5C3.9,8 3,8.9 3,10V22H11V18H13V22H21V4C21,2.9 20.1,2 19,2M9,20H5V18H9V20M9,16H5V14H9V16M9,12H5V10H9V12M13,16H11V14H13V16M13,12H11V10H13V12M13,8H11V6H13V8M17,16H15V14H17V16M17,12H15V10H17V12M17,8H15V6H17V8M17,4H15V4H17Z"/></svg>
                             </div>
-                            <p>Gestione condominii</p>
+                            <p>Gestione condomini</p>
                         </div>
                     `);
             } else if (userProfile?.tipoUtente !== 'amministratore' && userProfile?.canAccessSupervisorFunctions) {
@@ -6731,9 +6883,6 @@
 
                 ` : ''}
                 
-                <div style="margin-top: 2rem;">
-                  <button onclick="logout()" class="btn btn-secondary w-full">Esci</button>
-                </div>
             </main>
             ${renderBottomNavigation()}
         `;
@@ -6772,7 +6921,7 @@
                             </div>
                         </div>
                         <div class="flex gap-2">
-                            <button type="submit" class="btn btn-primary" style="flex:1;">Applica filtri</button>
+                            <button type="submit" class="btn btn-primary" style="flex:1; padding-left:0.5rem; padding-right:0.5rem; white-space:nowrap;">Applica filtri</button>
                             <button type="reset" id="reset-stats-filters-btn" class="btn btn-secondary" style="flex:1;">Resetta</button>
                         </div>
                     </form>
@@ -7070,7 +7219,7 @@
                             <span id="bacheca-menu-notification-badge" class="notification-badge hidden" style="top: 8px; right: 8px;"></span>
                             <svg fill="currentColor" viewBox="0 0 24 24"><path d="M4,6H20V8H4V6M4,10H20V12H4V10M4,14H20V16H4V14M4,18H14V20H4V18Z"/></svg>
                         </div>
-                        <p>Tutte le comunicazioni</p>
+                        <p>Elenco comunicazioni</p>
                     </div>
                 </div>
             </main>
@@ -7290,7 +7439,7 @@
                             <span id="segnalazioni-menu-notification-badge" class="notification-badge hidden" style="top: 8px; right: 8px;"></span>
                             <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19,3H5C3.89,3 3,3.89,3,5V19C3,20.1 3.9,21 5,21H19C20.1,21 21,20.1 21,19V5C21,3.89 20.1,3 19,3M19,19H5V5H19V19M17,17H7V15H17V17M17,13H7V11H17V13M17,9H7V7H17V9Z"/></svg>
                         </div>
-                        <p>${userProfile?.tipoUtente === 'custode' ? 'Segnalazioni ricevute' : label}</p>
+                        <p>${label}</p>
                     </div>
                 `);
             }
@@ -7494,29 +7643,22 @@
         const renderProfilo = () => {
             const userInitial = userProfile?.nome ? userProfile.nome.charAt(0).toUpperCase() : 'U';
             const userFullName = `${escapeHtml(userProfile?.nome || '')} ${escapeHtml(userProfile?.cognome || '')}`;
-            const userRole = userProfile?.tipoUtente ? userProfile.tipoUtente.charAt(0).toUpperCase() + userProfile.tipoUtente.slice(1) : '';
             const propsCount = userProfile?.proprieta ? userProfile.proprieta.length : 0;
             const millesimiTotali = (userProfile?.millesimiTotali || 0).toFixed(2);
 
             return `
             ${renderHeader('Profilo')}
             <main>
-                <!-- CARD RIASSUNTIVA UTENTE -->
-                <div class="card" style="text-align: center; margin-bottom: 1.5rem; padding: 1.5rem;">
-                    <div class="user-avatar" style="width: 70px; height: 70px; font-size: 2rem; margin: 0 auto 1rem;">
-                        ${escapeHtml(userInitial)}
+                <!-- Fascia compatta: i pulsantoni sotto si vedono tutti senza scorrere -->
+                <div id="profile-strip" class="card" style="display: flex; align-items: center; gap: 0.85rem; margin-bottom: 1rem; padding: 0.75rem 1rem;">
+                    <div class="user-avatar" style="width: 44px; height: 44px; font-size: 1.25rem; flex-shrink: 0; margin: 0;">${escapeHtml(userInitial)}</div>
+                    <div style="flex: 1 1 auto; min-width: 0;">
+                        <div style="font-size: 1.05rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${userFullName}</div>
+                        <div style="color: var(--secondary-text); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(currentUser?.email || '')}</div>
                     </div>
-                    <h2 style="font-size: 1.4rem; font-weight: 700; margin-bottom: 0.25rem;">${userFullName}</h2>
-                    <p style="color: var(--secondary-text); font-size: 0.9rem; margin-bottom: 1rem;">${escapeHtml(currentUser?.email || '')}</p>
-                    
-                    <div style="display: inline-flex; gap: 0.5rem; align-items: center; background: var(--surface-color-light); padding: 0.4rem 0.8rem; border-radius: 99px;">
-                        <span class="badge status-aperta">${escapeHtml(userRole)}</span>
-                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary-text);">${millesimiTotali} ‰</span>
-                    </div>
+                    ${propsCount ? `<span style="flex-shrink: 0; font-size: 0.85rem; font-weight: 600; white-space: nowrap;">${escapeHtml(millesimiTotali)} ‰</span>` : ''}
                 </div>
 
-                <!-- GRIGLIA A PULSANTONI -->
-                <h2 class="section-title">Impostazioni</h2>
                 <div class="dashboard-grid">
                     <div onclick="openEditPersonalDataModal()" class="dashboard-item">
                         <div class="dashboard-card">
@@ -7525,31 +7667,28 @@
                         <p>Dati personali</p>
                     </div>
 
-                    <div onclick="openPropertiesDetailModal()" class="dashboard-item">
+                    <div onclick="navigateTo('proprieta')" class="dashboard-item">
                         <div class="dashboard-card">
                             <svg fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
                         </div>
                         <p>Proprietà (${escapeHtml(propsCount)})</p>
                     </div>
 
-                    <div onclick="openAccountManagementModal()" class="dashboard-item">
+                    <div onclick="navigateTo('gestioneAccount')" class="dashboard-item">
                         <div class="dashboard-card">
                             <svg fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M11.078 2.25c-.917 0-1.699.663-1.85 1.567L9.05 4.889c-.02.12-.115.26-.297.348a7.493 7.493 0 0 0-.986.57c-.166.115-.334.126-.45.083L6.11 5.378a1.875 1.875 0 0 0-2.282.819l-.922 1.597a1.875 1.875 0 0 0 .432 2.385l1.012.836c.102.084.148.243.116.425a7.57 7.57 0 0 0-.001 1.139c.032.182-.014.341-.116.425l-1.012.836a1.875 1.875 0 0 0-.432 2.385l.922 1.597a1.875 1.875 0 0 0 2.282.818l1.207-.511c.116-.043.284-.032.45.083.313.218.643.41.986.57.182.088.277.228.297.348l.178 1.072c.151.904.933 1.567 1.85 1.567h1.844c.917 0 1.699-.663 1.85-1.567l.178-1.072c.02-.12.115-.26.297-.348.343-.16.673-.352.986-.57.166-.115.334-.126.45-.083l1.207.511a1.875 1.875 0 0 0 2.282-.818l.922-1.597a1.875 1.875 0 0 0-.432-2.385l-1.012-.836c-.102-.084-.148-.243-.116-.425a7.57 7.57 0 0 0 .001-1.139c-.032-.182.014-.341.116-.425l1.012-.836a1.875 1.875 0 0 0 .432-2.385l-.922-1.597a1.875 1.875 0 0 0-2.282-.819l-1.207.511c-.116.043-.284.032-.45-.083a7.493 7.493 0 0 0-.986-.57c-.182-.088-.277-.228-.297-.348l-.178-1.072a1.875 1.875 0 0 0-1.85-1.567h-1.844ZM12 15.75a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5Z" clip-rule="evenodd"/></svg>
                         </div>
                         <p>Gestione account</p>
                     </div>
                     ${['adm', 'amministratore'].includes(userProfile?.tipoUtente) ? `
-                    <div onclick="openManageCondosModal()" class="dashboard-item">
+                    <div onclick="navigateTo('gestisciCondomini')" class="dashboard-item">
                         <div class="dashboard-card">
                             <svg fill="currentColor" viewBox="0 0 24 24"><path d="M19,2H9C7.9,2 7,2.9 7,4V8H5C3.9,8 3,8.9 3,10V22H11V18H13V22H21V4C21,2.9 20.1,2 19,2M9,20H5V18H9V20M9,16H5V14H9V16M9,12H5V10H9V12M13,16H11V14H13V16M13,12H11V10H13V12M13,8H11V6H13V8M17,16H15V14H17V16M17,12H15V10H17V12M17,8H15V6H17V8M17,4H15V4H17Z"/></svg>
                         </div>
-                        <p>Gestisci condomini</p>
-                    </div>` : ''}
+                        <p>Gestione condomini</p>
+                    </div>` : bigTileHtml('openPermissionsModal()', 'Autorizzazioni', 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z')}
                 </div>
 
-                <div style="margin-top: 2rem;">
-                  <button onclick="logout()" class="btn btn-secondary w-full">Esci</button>
-                </div>
             </main>
             ${renderBottomNavigation()}
             `;
@@ -7682,41 +7821,25 @@
             }
         };
 
-        const openPropertiesDetailModal = () => {
-            const propertiesListHtml = userProfile?.proprieta && userProfile.proprieta.length > 0
-                ? userProfile.proprieta.map(p => `
-                    <div class="dashboard-item" style="cursor: default;">
-                        <div class="menu-list-item" style="cursor: default;">
-                            <svg fill="currentColor" viewBox="0 0 24 24" style="width: 32px; height: 32px; flex-shrink: 0;"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-                            <div style="flex: 1 1 auto; min-width: 0; text-align: left;">
-                                <p style="text-align: left; font-size: 1.1rem; margin: 0; padding-left: 0;">Interno ${escapeHtml(p.interno)}</p>
-                                <div style="font-size: 0.85rem; color: var(--secondary-text); margin-top: 0.15rem;">Piano: ${escapeHtml(p.piano ?? 'N/A')} ${p.gruppo ? `• Gruppo: ${escapeHtml(p.gruppo)}` : ''}</div>
-                            </div>
-                            <div style="font-weight: 800; color: var(--accent-color); font-size: 1.15rem; white-space: nowrap;">${(p.millesimi || 0).toFixed(2)} ‰</div>
-                        </div>
-                    </div>
-                `).join('')
-                : '<div class="card" style="text-align:center; padding:1.5rem;"><p style="color:var(--secondary-text); margin:0;">Nessuna proprietà associata.</p></div>';
-
-            const modalContent = `
-                <div style="position: relative; text-align: left !important; width: 100%; height: 100%; display: flex; flex-direction: column; flex: 1 1 0%; min-height: 0; overflow: hidden;">
-                    <div style="flex: 1 1 0%; min-height: 0; overflow-y: auto; padding-right: 0.2rem; display: flex; flex-direction: column; gap: 0.6rem; -webkit-overflow-scrolling: touch;">
-                        <div class="dashboard-grid dashboard-grid-menu" style="margin: 0;">
-                            ${propertiesListHtml}
-                        </div>
-                        <div style="background: var(--surface-color); padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 2px solid var(--accent-color); display: flex; justify-content: space-between; align-items: center; margin-top: 0.25rem;">
-                            <span style="font-weight: 700; color: var(--primary-text); font-size: 0.95rem;">Totale millesimi posseduti:</span>
-                            <span style="font-weight: 800; font-size: 1.25rem; color: var(--accent-color);">${(userProfile?.millesimiTotali || 0).toFixed(2)} ‰</span>
-                        </div>
-                    </div>
-
-                    <!-- BARRA BOTTOM FISSA -->
-                    <div style="margin-top: auto; padding-top: 0.5rem; padding-bottom: max(0.4rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--surface-color-light); width: 100%; flex-shrink: 0;">
-                        <button type="button" class="btn btn-secondary w-full" onclick="hideModal()" style="width: 100%; height: 42px; font-size: 0.9rem; font-weight: 700; border-radius: 8px;">Chiudi</button>
-                    </div>
+        // Le proprie unità nel condominio in uso: un pulsantone ciascuna, con il totale in alto.
+        const renderProprieta = () => {
+            const units = userProfile?.proprieta || [];
+            return `
+            ${renderHeader('Proprietà')}
+            <main>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;">
+                    <h2 class="section-title">Proprietà</h2>
+                    ${units.length ? `<span id="units-total" style="font-weight: 700; color: var(--accent-color); white-space: nowrap;">${escapeHtml((userProfile?.millesimiTotali || 0).toFixed(2))} ‰</span>` : ''}
                 </div>
-            `;
-            showModal('Proprietà', modalContent, true);
+                ${units.length ? `<div id="units-grid" class="dashboard-grid">${units.map(u => `
+                    <div class="dashboard-item" style="cursor: default;">
+                        <div class="dashboard-card"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div>
+                        <p>Interno ${escapeHtml(u.interno)}</p>
+                        <div style="font-size: 0.8rem; line-height: 1.45; color: var(--secondary-text); padding-left: 0.25rem; overflow-wrap: anywhere;">${escapeHtml([`${(Number(u.millesimi) || 0).toFixed(2)} ‰`, (u.piano ?? '') !== '' ? `Piano ${u.piano}` : '', u.gruppo || ''].filter(Boolean).join(' · '))}</div>
+                    </div>`).join('')}
+                </div>` : '<div class="card empty-state"><p>Nessuna proprietà associata.</p></div>'}
+            </main>
+            ${renderBottomNavigation()}`;
         };
 
         const openPermissionsModal = () => {
@@ -7770,27 +7893,24 @@
             }
         };
 
-        const openAccountManagementModal = () => {
-            const modalContent = `
-                <div style="position: relative; text-align: left !important; width: 100%; height: 100%; display: flex; flex-direction: column; flex: 1 1 0%; min-height: 0; overflow: hidden;">
-                    <div style="flex: 1 1 0%; min-height: 0; overflow-y: auto; padding-right: 0.2rem; display: flex; flex-direction: column; gap: 0.85rem; -webkit-overflow-scrolling: touch;">
-                        <p style="color: var(--secondary-text); font-size: 0.9rem; line-height: 1.45; margin: 0;">
-                            Gestisci le autorizzazioni sui tuoi recapiti, la portabilità dei tuoi dati personali o elimina definitivamente il tuo account.
-                        </p>
-                        <div class="dashboard-grid dashboard-grid-menu" style="margin: 0;">
-                            ${menuTileHtml('closeModalThen(openPermissionsModal)', 'Autorizzazioni', 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z')}
-                            ${menuTileHtml('downloadUserData()', 'Scarica dati (JSON)', 'M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z')}
-                            ${menuTileHtml('confirmDeleteAccount()', 'Elimina account', 'M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z', 'var(--danger)')}
-                        </div>
-                    </div>
-
-                    <!-- BARRA BOTTOM FISSA -->
-                    <div style="margin-top: auto; padding-top: 0.5rem; padding-bottom: max(0.4rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--surface-color-light); width: 100%; flex-shrink: 0;">
-                        <button type="button" class="btn btn-secondary w-full" onclick="hideModal()" style="width: 100%; height: 42px; font-size: 0.9rem; font-weight: 700; border-radius: 8px;">Chiudi</button>
-                    </div>
+        const renderGestioneAccount = () => `
+            ${renderHeader('Gestione account')}
+            <main>
+                <h2 class="section-title">Gestione account</h2>
+                <div id="account-grid" class="dashboard-grid">
+                    ${bigTileHtml('openPermissionsModal()', 'Autorizzazioni', 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z')}
+                    ${bigTileHtml('requestPasswordChange()', 'Cambia password', 'M7,14A2,2 0 0,1 5,12A2,2 0 0,1 7,10A2,2 0 0,1 9,12A2,2 0 0,1 7,14M12.65,10C11.83,7.67 9.61,6 7,6A6,6 0 0,0 1,12A6,6 0 0,0 7,18C9.61,18 11.83,16.33 12.65,14H17V18H21V14H23V10H12.65Z')}
+                    ${bigTileHtml('downloadUserData()', 'Scarica i tuoi dati', 'M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z')}
+                    ${bigTileHtml('confirmDeleteAccount()', 'Elimina account', 'M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z', true)}
                 </div>
-            `;
-            showModal('Gestione account', modalContent, true);
+            </main>
+            ${renderBottomNavigation()}`;
+        // La password si cambia con il link inviato all'indirizzo con cui si accede.
+        window.requestPasswordChange = async () => {
+            const email = currentUser?.email;
+            if (!email || !await customConfirm(`Ti inviamo a ${email} il link per scegliere una nuova password?`, 'Invia')) return;
+            try { await resetPassword(email); await customAlert(`Email inviata a ${email}. Se non la trovi, guarda nella posta indesiderata.`); }
+            catch (err) { await customAlert('Email non inviata: ' + friendlyError(err)); }
         };
 
         const setupProfileHandlers = () => {
@@ -7801,10 +7921,8 @@
         // Esposizione funzioni modali per il Profilo
         window.openEditPersonalDataModal = openEditPersonalDataModal;
         window.savePersonalData = savePersonalData;
-        window.openPropertiesDetailModal = openPropertiesDetailModal;
         window.openPermissionsModal = openPermissionsModal;
         window.savePermissionsData = savePermissionsData;
-        window.openAccountManagementModal = openAccountManagementModal;
 
         const renderInfoUtili = () => {
             const isSupervisoreOrAdm = ['adm'].includes(userProfile?.tipoUtente) || userProfile?.canAccessSupervisorFunctions === true;
@@ -7928,8 +8046,8 @@ ${renderBottomNavigation()}
 
             const importSectionHtml = `
                 <div class="flex gap-4" style="margin-top: 0.5rem; flex-wrap: wrap;">
-                    <button id="trigger-phone-import-btn" class="btn btn-primary" style="flex: 1; min-width: 160px;">Importa nuovo file</button>
-                    <button onclick="navigateTo('importazione')" class="btn btn-secondary" style="flex: 1; min-width: 160px;">Gestione avanzata</button>
+                    <button id="trigger-phone-import-btn" class="btn btn-primary" style="flex: 1; min-width: 160px;">Importa file</button>
+                    <button onclick="navigateTo('importazione')" class="btn btn-secondary" style="flex: 1; min-width: 160px;">Altri dati</button>
                 </div>
                 <input type="file" id="info-utili-phone-import-input" class="hidden" accept=".xlsx, .xls">
                 <div id="info-utili-import-message" class="message-box mt-4"></div>
@@ -9370,7 +9488,7 @@ ${renderBottomNavigation()}
                 <div onclick="navigateTo('modificaDatiImportati')" class="dashboard-item">
                     <div class="menu-list-item">
                         <svg fill="currentColor" viewBox="0 0 24 24" style="width: 32px; height: 32px; flex-shrink: 0;"><path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.13,5.12L18.88,8.87M3,17.25V21H6.75L17.81,9.94L14.06,6.19L3,17.25Z"/></svg>
-                        <p style="text-align: left; font-size: 1.1rem;">Modifica dati unità immobiliari</p>
+                        <p style="text-align: left; font-size: 1.1rem;">Modifica unità immobiliari</p>
                     </div>
                 </div>
                 ${canUseRoleFunctions() ? `
@@ -9439,7 +9557,7 @@ ${renderBottomNavigation()}
                 <div onclick="navigateTo('gestioneCategorieSegnalazioni')" class="dashboard-item">
                     <div class="menu-list-item">
                         <svg fill="currentColor" viewBox="0 0 24 24" style="width: 32px; height: 32px; flex-shrink: 0;"><path d="M12,2L2,7V8.5C2,14.25 6.1,19.42 12,21.9C17.9,19.42 22,14.25 22,8.5V7L12,2M12,4.14L19,7.3V8.5C19,12.94 15.91,17.07 12,19.09C8.09,17.07 5,12.94 5,8.5V7.3L12,4.14M7,12H17V14H7V12Z" /></svg>
-                        <p style="text-align: left; font-size: 1.1rem;">Segnalazioni – categoria</p>
+                        <p style="text-align: left; font-size: 1.1rem;">Categorie segnalazioni</p>
                     </div>
                 </div>
                 ${isServiceEnabledForCurrentUser('archivio') ? `
@@ -9679,12 +9797,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                             <div id="admin-nominativo-options" class="custom-dropdown-list hidden"></div>
                         </div>
                         
-                        <div class="form-group"><label for="admin-email" class="form-label">Email</label><input id="admin-email" type="email" required class="form-input"></div>
-                        <div class="form-group password-toggle-container">
-                            <label for="admin-password" class="form-label">Password temporanea</label>
-                            <input id="admin-password" type="password" required class="form-input" style="padding-right: 3.5rem;">
-                            <button type="button" class="password-toggle-btn" data-target="admin-password">${eyeIcon}</button>
-                        </div>
+                        <div class="form-group"><label for="admin-email" class="form-label">Email</label><input id="admin-email" type="email" required class="form-input"><p class="password-invite-note" style="font-size: 0.8rem; color: var(--secondary-text); margin: 0.4rem 0 0;">Riceverà un'email per impostare la password.</p></div>
                         <div class="form-group"><label for="admin-telefono" class="form-label">Telefono</label><input id="admin-telefono" type="tel" class="form-input"></div>
                         
                         <hr style="border-color: var(--surface-color-light); margin: 1.5rem 0;">
@@ -9761,7 +9874,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     </button>
                     <input type="file" id="file-upload-input" class="hidden" multiple onchange="handleFileUpload(event)">
                     <button id="create-folder-btn" class="btn btn-secondary" style="flex:1;">
-                        Nuova cartella
+                        Crea cartella
                     </button>
                 </div>
                 <div id="upload-progress-container" class="hidden" style="margin-top: 1rem;"></div>
@@ -12446,6 +12559,12 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                     if (canGrantSpecialPermission()) content = renderGestoreFunzioniSupervisore();
                     else navigateTo('dashboard');
                     break;
+                case 'proprieta': content = renderProprieta(); break;
+                case 'gestioneAccount': content = renderGestioneAccount(); break;
+                case 'gestisciCondomini':
+                    if (['adm', 'amministratore'].includes(userType)) content = renderGestisciCondomini();
+                    else navigateTo('dashboard');
+                    break;
                 case 'nuovoCondominio':
                     if (canCreateCondo()) content = renderNuovoCondominio();
                     else navigateTo('dashboard');
@@ -14068,7 +14187,7 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         } finally {
                             fileInput.value = '';
                             triggerBtn.disabled = false;
-                            triggerBtn.textContent = 'Importa nuovo file';
+                            triggerBtn.textContent = 'Importa file';
                         }
                     };
                     reader.readAsArrayBuffer(file);
@@ -16640,10 +16759,12 @@ ${canCleanData() ? `<div onclick="navigateTo('puliziaDati')" class="dashboard-it
                         millesimiTotali: totalMillesimi
                     };
 
-                    await adminCreateUser(document.getElementById('admin-email').value, document.getElementById('admin-password').value, profileData);
+                    const email = document.getElementById('admin-email').value.trim();
+                    await adminCreateUser(email, profileData);
+                    const esito = await sendPasswordInvite(email);
 
                     messageBox.className = 'message-box success';
-                    messageBox.textContent = `Utente ${profileData.cognome} creato con successo!`;
+                    messageBox.textContent = `Utente ${profileData.cognome} creato: ${esito}`;
                     messageBox.style.display = 'block';
                     form.reset();
                     clearSelection();
